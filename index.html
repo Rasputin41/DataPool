@@ -4877,7 +4877,7 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       if (btnElement) btnElement.classList.add('active');
 
-      ['locations', 'corps', 'news', 'gardens', 'prices', 'wiki', 'fixers', 'shop'].forEach(id => {
+      ['locations', 'corps', 'news', 'gardens', 'prices', 'wiki', 'fixers', 'shop', 'achievements'].forEach(id => {
         const el = document.getElementById('tab-' + id);
         if (el) el.classList.add('hidden');
       });
