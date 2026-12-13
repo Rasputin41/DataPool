@@ -1067,6 +1067,18 @@
         
         <div class="shop-grid" id="shop-list"></div>
       </section>
+            <section id="tab-achievements" class="hidden">
+        <div class="cart-panel" style="border-color: var(--amber);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <strong style="color:var(--amber);">// AGENT_OS // ТРЕКЕР ЛЕГЕНД И ДОСТИЖЕНИЙ ПАРТИИ</strong>
+            <span style="font-size:12px; color:var(--green);">ОТКРЫТО: <strong id="ach-count">0</strong></span>
+          </div>
+          <p style="font-size:11px; color:var(--text-muted); margin-top:6px;">
+            Неофициальный журнал подвигов и эпичных провалов вашей команды на улицах Найт-Сити.
+          </p>
+        </div>
+        <div class="cards-grid" id="achievements-list"></div>
+      </section>
     </main>
 
     <!-- Правая колонка: Реклама и Банды (выровнено по левой колонке) -->
@@ -1149,6 +1161,7 @@
     // =========================================================================
      const SYSTEM_SETTINGS = {
       passcode: "Cp2023",
+      trophyCode: "LEGEND",
       date: "03.01.2045",
       weather: "ОБЛАЧНО (+19°C) // КРАСНЫЙ СМОГ: ВЫСОКИЙ",
       ticker: "+++ С НОВЫМ 2045 ГОДОМ, НАЙТ-СИТИ! +++ ТРЕВОГА В ВЕРХНЕЙ МАРИНЕ: ОЦЕПЛЕНИЕ ВОКРУГ ЛАБОРАТОРНОГО КОРПУСА TAKUGAWA CORP +++ NCPD ПРЕДУПРЕЖДАЕТ О НЕОПОЗНАННОМ КИБОРГЕ В СЕКТОРЕ МАЛЕНЬКОЙ ЕВРОПЫ +++ КУРС ЕВРОДОЛЛАРА (EB) СТАБИЛЕН +++ TRAUMA TEAM НАПОМИНАЕТ О ПРОДЛЕНИИ ПОЛИСОВ НА 2045 ГОД +++"
@@ -4270,16 +4283,32 @@
       }
     }
 
-    function checkPasscode() {
-      const val = document.getElementById('hack-code-input').value.trim().toUpperCase();
+        function checkPasscode() {
+      const inp = document.getElementById('hack-code-input');
+      const val = inp.value.trim().toUpperCase();
+
       if (val === SYSTEM_SETTINGS.passcode.toUpperCase()) {
-        document.getElementById('hack-code-input').value = "";
+        inp.value = "";
         completeBreach();
+      } else if (val === SYSTEM_SETTINGS.trophyCode.toUpperCase()) {
+        inp.value = "";
+        closeBreachModal();
+        openAchievementsTab();
       } else {
-        const inp = document.getElementById('hack-code-input');
         inp.value = "";
         inp.placeholder = "ОШИБКА ДОСТУПА!";
       }
+    }
+
+    function openAchievementsTab() {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      ['locations', 'corps', 'news', 'gardens', 'prices', 'wiki', 'fixers', 'shop', 'achievements'].forEach(id => {
+        const el = document.getElementById('tab-' + id);
+        if (el) el.classList.add('hidden');
+      });
+      const achTab = document.getElementById('tab-achievements');
+      if (achTab) achTab.classList.remove('hidden');
+      renderAchievements();
     }
 
     // Логика мини-игры подбора матричного кода
@@ -4940,7 +4969,70 @@
       navigator.clipboard?.writeText(receipt);
       alert("Чек заказа сформирован и скопирован в буфер обмена! Отправьте его Мастеру в чат:\n\n" + receipt);
     }
+ // =========================================================================
+    // 10. ТРЕКЕР ДОСТИЖЕНИЙ ПАРТИИ (ОТКРЫВАЕТСЯ ПО 3 КЛИКАМ НА VER 4.6.0)
+    // =========================================================================
+    const achievementsData = [
+      { unlocked: false, title: "Добро пожаловать в Эпоху Красного", tag: "СЮЖЕТ", desc: "Пережить первый контракт и не сдохнуть в Боевой зоне.", reward: "+1 очко Удачи на следующую игру" },
+      { unlocked: false, title: "Крылья Тэнгу", tag: "СЕКРЕТ // ВАНШОТ", desc: "Выйти на след экспериментального борга Takugawa Corp.", reward: "Репутация +1 в кругах фиксеров" },
+      { unlocked: false, title: "Призрак в CitiNet", tag: "НЕТРАННИНГ", desc: "Взломать защиту портала Ziggurat или зашифрованный узел ICE.", reward: "Бесплатная программа уровня 1" },
+      { unlocked: false, title: "Больше металла, меньше мяса", tag: "ХРОМ", desc: "Установить первый боевой киберимплант у риппердока.", reward: "Скидка 10% у знакомого рипера" },
+      { unlocked: false, title: "Критическая единица", tag: "УГАР // ПРОВАЛ", desc: "Выбросить «1» на кубе в самый ответственный момент и устроить катастрофу.", reward: "Утешительная банка Kibble от Мастера" },
+      { unlocked: false, title: "Зачем нам план?", tag: "БОЙ", desc: "Превратить тихую стелс-миссию в громкую перестрелку за 60 секунд.", reward: "Пачка стандартных патронов (50 шт.)" },
+      { unlocked: false, title: "Три минуты до спасения", tag: "ВЫЖИВАНИЕ", desc: "Вызвать Trauma Team в разгар боя и дожить до прилёта аэродайна.", reward: "Памятный брелок от парамедиков" },
+      { unlocked: false, title: "Клиент всегда мёртв", tag: "NCPD", desc: "Закрыть первую ориентировку из базы розыска NCPD.", reward: "+200 eb премии от участка" }
+    ];
 
+    let verClicks = 0;
+    let verTimer = null;
+
+    function handleVerClick() {
+      verClicks++;
+      clearTimeout(verTimer);
+      verTimer = setTimeout(() => { verClicks = 0; }, 1200);
+
+      if (verClicks >= 3) {
+        verClicks = 0;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        ['locations', 'corps', 'news', 'gardens', 'prices', 'wiki', 'fixers', 'shop', 'achievements'].forEach(id => {
+          const el = document.getElementById('tab-' + id);
+          if (el) el.classList.add('hidden');
+        });
+        document.getElementById('tab-achievements').classList.remove('hidden');
+        renderAchievements();
+      }
+    }
+
+    function renderAchievements() {
+      const container = document.getElementById('achievements-list');
+      const countEl = document.getElementById('ach-count');
+      if (!container) return;
+
+      const unlockedTotal = achievementsData.filter(a => a.unlocked).length;
+      if (countEl) countEl.textContent = `${unlockedTotal} / ${achievementsData.length}`;
+
+      container.innerHTML = achievementsData.map(ach => {
+        const zoneClass = ach.unlocked ? 'zone-corp' : 'zone-mod';
+        const statusBadge = ach.unlocked 
+          ? '<span class="badge badge-corp">ВЫПОЛНЕНО ★</span>' 
+          : '<span class="badge" style="color:var(--text-muted);">ЗАБЛОКИРОВАНО</span>';
+        const opacityStyle = ach.unlocked ? '' : 'style="opacity: 0.6;"';
+
+        return `
+          <div class="card ${zoneClass}" ${opacityStyle}>
+            <div class="card-top">
+              <div class="card-title">${ach.title}</div>
+              <div class="badges">
+                ${statusBadge}
+                <span class="badge badge-district">${ach.tag}</span>
+              </div>
+            </div>
+            <div class="card-body" style="margin: 6px 0;">${ach.desc}</div>
+            <div style="font-size: 11px; color: var(--amber);">// НАГРАДА: ${ach.reward}</div>
+          </div>
+        `;
+      }).join('');
+    }
   </script>
 </body>
 </html>
