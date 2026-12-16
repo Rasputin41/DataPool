@@ -996,6 +996,7 @@
             <option value="Южный Найт-Сити">Южный Найт-Сити (South Night City)</option>
             <option value="Горячая Зона">Горячая Зона (Hot Zone)</option>
             <option value="Пустоши">Пустоши (Outskirts)</option>
+            <option value="Глен">Глен (The Glen)</option>
           </select>
           <select id="zone-filter" onchange="renderLocations()">
             <option value="ALL">Любая угроза</option>
@@ -1058,11 +1059,19 @@
           </select>
         </div>
 
-        <!-- Переключатели слоёв -->
+               <!-- Переключатели слоёв и линий NCART -->
         <div class="layer-toggles">
           <label style="color:var(--secondary);"><input type="checkbox" id="layer-pins" checked onchange="renderMap()"> [ МАРКЕРЫ ЛОКАЦИЙ ]</label>
           <label style="color:var(--primary);"><input type="checkbox" id="layer-gangs" checked onchange="renderMap()"> [ ТЕРРИТОРИИ БАНД ]</label>
-          <label style="color:var(--green);"><input type="checkbox" id="layer-ncart" checked onchange="renderMap()"> [ ПУТИ МЕТРО NCART ]</label>
+          <select id="ncart-filter" onchange="renderMap()" style="background:#090b10; border:1px solid var(--green); color:var(--green); font-family:inherit; font-size:11px; padding:2px 6px;">
+            <option value="ALL">NCART: Все линии</option>
+            <option value="A">Линия A (Кольцевая Центр)</option>
+            <option value="B">Линия B (Шаттл Морро-Рок)</option>
+            <option value="C">Линия C (Север — Уотсон / Уэстбрук)</option>
+            <option value="D">Линия D (Юг — Хейвуд / Коронадо)</option>
+            <option value="CLOSED">Ветка «Пасифика» [ЗАКРЫТА]</option>
+            <option value="NONE">NCART: Скрыть пути</option>
+          </select>
           <label style="color:var(--amber); margin-left:auto;"><input type="checkbox" id="gm-coord-mode"> [ РЕЖИМ МАСТЕРА: КЛИК = КООРДИНАТЫ ]</label>
         </div>
 
@@ -1133,6 +1142,7 @@
             <option>Старый Джапан-таун</option><option>Маленькая Азия</option>
             <option>Хейвуд</option><option>Ранчо Коронадо</option><option>Пасифика</option>
             <option>Южный Найт-Сити</option><option>Горячая Зона</option><option>Пустоши</option>
+            <option>Глен</option>
           </select>
         </div>
         <div class="cards-grid" id="fixers-list"></div>
@@ -1321,10 +1331,10 @@
     // редакционно для удобства игры и может быть скорректирован под вашу карту.
     const locationsData = [
     // 5★ — Легенды
-      makeLocation(
-        "Night City Hall (Мэрия Найт-Сити)", "Верхняя Марина", 5,
+       makeLocation(
+        "Night City Hall (Мэрия Найт-Сити)", "Глен", 5,
         "Штаб-квартира Городского совета и администрация",
-        "Укреплённое административное здание в деловом центре, где заседает Городской совет Найт-Сити (хунта корпораций, фракций и сити-менеджеров). Пост мэра остаётся вакантным с 2023 года.",
+        "Укреплённое административное здание в восстановленном районе Глен, где заседает Городской совет Найт-Сити (хунта корпораций, фракций и сити-менеджеров). Пост мэра остаётся вакантным с 2023 года.",
         ["#Власть","#Мэрия","#ГородскойСовет"],
         {
           zone: "corp",
@@ -1332,11 +1342,11 @@
           details: "<b>Внутри и атмосфера:</b> Бронированные колонны, металлодетекторы на каждом пролёте, портрет Ричарда Найта в холле и гул репортёров Network 54.<br><b>Контингент и охрана:</b> Члены Городского совета, районные сити-менеджеры, лоббисты корпораций и элитные бойцы NCPD.<br><b>Игровая польза:</b> Сюда идут за официальными лицензиями, строительными подрядами или для слежки за коррумпированными чиновниками.",
           secret: "В закрытом архиве на подземном уровне мэрии хранятся реальные сметы бюджета Пасифики и тайные протоколы голосований корпоративных лоббистов."
         }
-      ),
+       ),
       makeLocation(
-        "Hall of Justice (Дворец Правосудия / Центральный суд)", "Верхняя Марина", 5,
+        "Hall of Justice (Дворец Правосудия / Центральный суд)", "Глен", 5,
         "Центральное управление NCPD и суд",
-        "Монолитная крепость из бетона и бронестекла, объединяющая штаб-квартиру полиции Найт-Сити, следственные изоляторы и залы корпоративного трибунала.",
+        "Монолитная крепость из бетона и бронестекла в районе Глен, объединяющая штаб-квартиру полиции Найт-Сити, следственные изоляторы и залы корпоративного трибунала.",
         ["#NCPD","#Закон","#Суд"],
         {
           zone: "corp",
@@ -5407,60 +5417,108 @@
       }).join('');
     }
         // === КООРДИНАТЫ ТОЧЕК НА КАРТЕ (В % ОТ ШИРИНЫ И ВЫСОТЫ КАРТИНКИ) ===
-     const mapCoords = {
-      // Остров и Верхняя Марина / Нью-Уэстбрук
-      "Orbital Air Spaceport & Massdriver (Космопорт Орбитал Эйр)": { x: 12.1, y: 31.8 },
-      "Colonial Studios TV (Телестудия Колониал Студиос)": { x: 64.5, y: 12.0 },
-      "Ziggurat HQ (Штаб-квартира Зиккурат)": { x: 58.5, y: 34.5 },
-      "Danger Gal HQ (Штаб-квартира Дэнджер Гэл)": { x: 60.0, y: 36.5 },
-      "Club Atlantis (Клуб Атлантис)": { x: 61.5, y: 33.0 },
-      "Night City Yacht Club (Яхт-клуб Найт-Сити)": { x: 63.5, y: 31.0 },
-      "The Afterlife (Посмертие)": { x: 58.0, y: 38.0 },
-      "Knight Mariot Hotel (Отель Найт Мариот)": { x: 62.0, y: 35.5 },
-      "NorCal's Steak House (Стейк-хаус НорКал)": { x: 63.0, y: 37.5 },
-      "The Balcony (Балкон)": { x: 60.5, y: 39.0 },
-      "Medical Technologies Center (Центр МедТех)": { x: 57.5, y: 47.0 },
+      const mapCoords = {
+      // Остров Морро-Рок, Уотсон и Нью-Уэстбрук (Скриншот 2)
+      "Orbital Missile & Defense Station (Орбитальная ракетная станция)": { x: 11.4, y: 31.0 }, // #191
+      "Ziggurat HQ (Штаб-квартира Зиккурат)": { x: 63.6, y: 31.8 }, // #66
+      "Night City Yacht Club (Яхт-клуб Найт-Сити)": { x: 59.0, y: 27.9 }, // #67
+      "Night City Ferry Terminal (Паромный терминал Найт-Сити)": { x: 56.6, y: 27.6 }, // #68
+      "McCartney Field Stadium (Стадион Маккартни Филд)": { x: 55.8, y: 30.8 }, // #69
+      "Cinamax Movies (Кинотеатр Синамакс)": { x: 54.0, y: 33.0 }, // #70
+      "NC Postal Central (Центральная почта Найт-Сити)": { x: 56.1, y: 32.5 }, // #71
+      "The Afterlife (Посмертие)": { x: 55.5, y: 34.8 }, // #75
+      "Moris' (Оружейный ломбард Мориса)": { x: 52.8, y: 31.6 }, // #80
+      "Treasure Chest Pleasures (Удовольствия Сундука Сокровищ)": { x: 62.5, y: 34.4 }, // #84
+      "Aldecaldo Night Market (Ночной рынок Альдекальдо)": { x: 65.5, y: 29.5 }, // #87
+      "Danger Gal HQ (Штаб-квартира Дэнджер Гэл)": { x: 43.3, y: 31.2 }, // #89
+      "Knight Mariot Hotel (Отель Найт Мариот)": { x: 22.0, y: 33.2 }, // #94
+      "Holy Angels Church (Церковь Святых Ангелов)": { x: 30.1, y: 32.5 }, // #95
+      "Camden Court (Кэмден-Корт)": { x: 31.5, y: 29.8 }, // #96
 
-      // Маленькая Европа и Университетский квартал
-      "Camden Court (Кэмден-Корт)": { x: 35.0, y: 34.0 },
-      "Stuart Hospital (Госпиталь Стюарта)": { x: 38.0, y: 41.0 },
-      "Serengeti Gallery (Галерея Серенгети)": { x: 33.0, y: 43.0 },
-      "Short Circuit (Короткое Замыкание)": { x: 35.5, y: 45.0 },
-      "Parting Glass (Прощальный Бокал)": { x: 34.0, y: 47.0 },
-      "Franciscini's Cafe (Кафе Франчискини)": { x: 37.0, y: 38.5 },
-      "NCU Main Campus (Главный кампус Университета Найт-Сити)": { x: 31.0, y: 50.5 },
-      "Cinamax Movies (Кинотеатр Синамакс)": { x: 29.0, y: 53.0 },
+      // Северный берег (Watson & New Westbrook)
+      "Exotic Implants (Экзотические импланты)": { x: 47.4, y: 17.5 }, // #52
+      "Dogu FastInstal 'Netics (Быстрая установка Догу)": { x: 36.4, y: 15.8 }, // #54
+      "Watson Valley School (Школа Уотсон-Вэлли)": { x: 35.2, y: 22.4 }, // #55
+      "Dragon Heart (Сердце Дракона)": { x: 40.3, y: 14.0 }, // #58
+      "Gun Powder Spice (Порох и Пряности)": { x: 47.5, y: 9.2 }, // #59
+      "Westbrook Prime School (Школа Уэстбрук Прайм)": { x: 62.0, y: 18.8 }, // #41
+      "Mylio ConstructionNTech (Майлио Констракшн)": { x: 75.5, y: 18.0 }, // #43
+      "Alpha Implants (Альфа Имплантс)": { x: 73.8, y: 15.5 }, // #44
+      "INdestructible Guns (Несокрушимые пушки)": { x: 71.8, y: 22.6 }, // #49
 
-      // Горячая Зона, Старый Джапан-таун и Маленькая Азия
-      "Totentanz (Тотентанц)": { x: 51.0, y: 36.0 },
-      "Burleson Tower (Башня Берлесон)": { x: 48.0, y: 37.5 },
-      "Highcourt Plaza Hotel (Отель Хайкорт Плаза)": { x: 55.5, y: 50.5 },
-      "The Forlorn Hope (Последняя Надежда)": { x: 56.5, y: 53.5 },
-      "Red Door Inn (Отель Красная Дверь)": { x: 58.5, y: 56.0 },
-      "The Silver Dragon (Серебряный Дракон)": { x: 67.5, y: 47.5 },
-      "Chen's Oriental Garden (Восточный Сад Чэня)": { x: 66.0, y: 50.0 },
-      "Noodle Digs (Лапшичная Нудл Дигс)": { x: 65.0, y: 52.0 },
+      // Маленькая Европа, Университетский квартал и Южный Найт-Сити (Скриншот 3)
+      "Short Circuit (Короткое Замыкание)": { x: 35.2, y: 46.8 }, // #88
+      "Stuart Hospital (Госпиталь Стюарта)": { x: 22.1, y: 47.4 }, // #102
+      "The Paragon (Парагон)": { x: 22.1, y: 50.2 }, // #103
+      "NCU Main Campus (Главный кампус Университета Найт-Сити)": { x: 22.1, y: 45.2 }, // #106
+      "Serengeti Gallery (Галерея Серенгети)": { x: 22.1, y: 47.2 }, // #108
+      "Coronado Heights Hotel (Отель Коронадо Хайтс)": { x: 17.2, y: 47.4 }, // #109
+      "Biograph Theatres (Театры Биограф)": { x: 23.0, y: 54.6 }, // #111
+      "NCU Dorms (Общежития Университета Найт-Сити)": { x: 29.8, y: 49.4 }, // #112
+      "The Slammer (Слэммер)": { x: 23.1, y: 58.6 }, // #113
+      "Medical Technologies Center (Центр МедТех)": { x: 22.3, y: 61.5 }, // #114
+      "Savage Docs (Дикие Доки)": { x: 29.6, y: 56.6 }, // #115
+      "Burning Cup (Пылающий Кубок)": { x: 25.0, y: 72.1 }, // #116
+      "Catholics Ire (Гнев Католиков)": { x: 31.5, y: 61.2 }, // #117
+      "The Flower (Цветок)": { x: 34.0, y: 65.8 }, // #118
+      "Sugar Cuts (Шугар Катс)": { x: 25.6, y: 64.5 }, // #119
+      "Edens' Edge (Край Эдема)": { x: 27.6, y: 70.0 }, // #120
+      "Eat Your Iron (Ешь своё железо)": { x: 28.0, y: 66.2 }, // #121
+      "Morts Pistols (Пистолеты Морта)": { x: 25.3, y: 62.6 }, // #122
+      "Mr. Ibrahim Cyberware (Кибервар мистера Ибрагима)": { x: 31.3, y: 66.9 }, // #123
+      "Scalpel Shine Cyberware (Блеск Скальпеля)": { x: 26.2, y: 61.5 }, // #124
+      "Mina's Cyber Services (Киберсервис Мины)": { x: 44.0, y: 72.5 }, // #125
+      "Parting Glass (Прощальный Бокал)": { x: 51.0, y: 71.8 }, // #127
+      "Sweet Hearts Home of Excitements (Дом Удовольствий «Свит Хартс»)": { x: 34.8, y: 61.8 }, // #128
+      "Doll House (Кукольный Дом)": { x: 29.0, y: 63.0 }, // #131
+      "Old EudWolf Theatre (Старый театр ЮдВульф)": { x: 55.6, y: 65.4 }, // #132
+      "Disney Landing (Дисней Лэндинг)": { x: 36.6, y: 69.8 }, // #133
+      "Moxxes (Клуб «Моксес»)": { x: 36.8, y: 66.6 }, // #134
+      "Standons (Клиника Стэндона)": { x: 34.4, y: 62.2 }, // #135
 
-      // Глен и Южный Найт-Сити
-      "Night City Hall (Мэрия Найт-Сити)": { x: 44.5, y: 63.5 },
-      "Hall of Justice (Дворец Правосудия / Центральный суд)": { x: 47.5, y: 61.5 },
-      "Jesse James' Kosher Deli (Лавка Джесси Джеймса)": { x: 31.5, y: 63.0 },
-      "The Slammer (Слэммер)": { x: 28.5, y: 61.0 },
-      "Holy Angels Church (Церковь Святых Ангелов)": { x: 34.5, y: 69.5 },
-      "Holy Angels Clinic (Клиника Святых Ангелов) / Doc Drake": { x: 35.5, y: 70.5 },
-      "Savage Docs (Дикие Доки)": { x: 31.0, y: 73.0 },
+      // Глен (The Glen) — Центр-Юг острова
+      "BD Paradise (БД Парадайз)": { x: 44.2, y: 60.4 }, // #143
+      "2nd Amendment (Вторая Поправка)": { x: 40.3, y: 61.8 }, // #149
+      "The Shift (Смена)": { x: 41.3, y: 65.6 }, // #150
+      "NC Bank of Commerce (Коммерческий банк Найт-Сити)": { x: 43.3, y: 66.4 }, // #151
+      "Hall of Justice (Дворец Правосудия / Центральный суд)": { x: 47.6, y: 62.2 }, // #152
+      "Night City Hall (Мэрия Найт-Сити)": { x: 38.6, y: 60.6 }, // #153
+      "Coronado Bay Hotel (Отель Коронадо Бэй)": { x: 44.0, y: 59.2 }, // #156
 
-      // Пасифика, Ранчо Коронадо и Хейвуд
-      "Playland by the Sea (Плейленд у моря)": { x: 28.0, y: 89.0 },
-      "Piranha Palace (Дворец Пираний)": { x: 33.5, y: 87.0 },
-      "Coronado Mall (Торговый центр Коронадо Молл)": { x: 49.0, y: 90.0 },
-      "Honest Hiro's Used Cars (Подержанные авто «Честного Хиро»)": { x: 55.5, y: 92.5 },
-      "Woodchipper's Garage (Гараж Вудчиппер)": { x: 74.0, y: 83.5 },
-      "Coyote Cojo (Койот Кохо)": { x: 72.0, y: 87.5 },
-      "Salón de Valentino (Салон де Валентино)": { x: 77.5, y: 90.0 },
-      "The Armory (Арсенал 6-й Улицы)": { x: 71.0, y: 78.5 },
-      "Zhirafa Park (Технопарк «Жирафа»)": { x: 70.5, y: 71.5 },
-      "Aldecaldo Camp (Лагерь Альдекальдо)": { x: 96.0, y: 94.0 }
+      // Старый Джапан-таун и Маленькая Азия (Скриншот 3)
+      "Mayaoi Cybernetics (Кибернетика Маяои)": { x: 51.4, y: 49.4 }, // #158
+      "Red Lantern Rooms (Комнаты Красного Фонаря)": { x: 53.5, y: 54.4 }, // #161
+      "Club Atlantis (Клуб Атлантис)": { x: 59.6, y: 57.6 }, // #164
+      "Red Door Inn (Отель Красная Дверь)": { x: 54.2, y: 47.0 }, // #165
+      "Rain Sought Lotus Gardens (Сады Лотоса под Дождём)": { x: 56.2, y: 53.8 }, // #167
+      "Colonial Studios TV (Телестудия Колониал Студиос)": { x: 59.2, y: 51.0 }, // #168
+      "Crisis Medical Center (Кризисный медицинский центр)": { x: 50.6, y: 57.6 }, // #169
+      "Hyacinths (Гиацинты)": { x: 48.0, y: 51.2 }, // #174
+      "Night Cyberware (Ночной Кибервар)": { x: 53.5, y: 57.5 }, // #175
+      "Dojo of the Iron Fist (Додзё Железного Кулака)": { x: 58.6, y: 60.4 }, // #176
+      "Leanna's Apt (Апартаменты Лианны)": { x: 53.5, y: 59.5 }, // #177
+      "Momo Snipers (Снайперы Момо)": { x: 67.8, y: 48.0 }, // #183
+      "The Forlorn Hope (Последняя Надежда)": { x: 64.5, y: 45.6 }, // #185
+      "Highcourt Plaza Hotel (Отель Хайкорт Плаза)": { x: 68.5, y: 46.6 }, // #186
+      "Xian Lian Flower Hotel (Отель Цветок Сянь Лянь)": { x: 58.4, y: 47.5 }, // #189
+
+      // Пасифика, Ранчо Коронадо и Хейвуд (Скриншот 1)
+      "Playland by the Sea (Плейленд у моря)": { x: 25.4, y: 81.2 }, // #1
+      "Sunset Dreams Hotel (Отель Закатные Грёзы)": { x: 25.4, y: 92.8 }, // #3
+      "MetalStorm (МеталСторм)": { x: 44.3, y: 80.5 }, // #4
+      "Calaverites Hideout (Убежище Калаверитас)": { x: 48.0, y: 81.4 }, // #5
+      "Greg's Gun Shop (Оружейная Грега)": { x: 41.3, y: 90.0 }, // #9
+      "Fitzgeralds Educative Institution for Troubled Youth (Интернат Фицджеральда)": { x: 55.8, y: 90.4 }, // #12
+      "Zhirafa Park (Технопарк «Жирафа»)": { x: 70.2, y: 65.0 }, // #14
+      "Coyote Cojo (Койот Кохо)": { x: 79.4, y: 84.5 }, // #16
+      "Santo Coronado Primary School (Начальная школа Санто-Коронадо)": { x: 84.5, y: 88.8 }, // #18
+      "Mecha Vault (Меха-Хранилище)": { x: 77.2, y: 94.5 }, // #21
+      "Cebrian Guns (Оружие Себриана)": { x: 67.5, y: 86.2 }, // #22
+      "LongS 10 (ЛонгС 10)": { x: 90.2, y: 64.2 }, // #25
+      "Kings & Cups (Короли и Кубки)": { x: 90.8, y: 55.6 }, // #26
+      "Heywood Central School (Центральная школа Хейвуда)": { x: 81.2, y: 86.5 }, // #31
+      "Aldecaldo Camp (Лагерь Альдекальдо)": { x: 95.8, y: 94.8 }, // #34
+      "Coco Cybernetics (Кибернетика Коко)": { x: 74.0, y: 91.5 } // #36
     };
            // Территории банд и линии метро NCART строго по твоей карте (система 1000x800)
     const gangZones2045 = [
@@ -5472,15 +5530,17 @@
       { name: "ПИРАНЬИ / MILITECH", color: "rgba(0, 255, 102, 0.16)", stroke: "#00ff66", pts: "265,675 415,675 405,785 255,785", lx: 335, ly: 730 }
     ];
 
-    const ncartRoutes2045 = [
-      // Кольцевая линия вокруг Горячей Зоны (Синяя)
-      { color: "#00f0ff", dash: "", pts: "320,265 595,265 625,410 555,545 315,545 275,410 320,265" },
-      // Ветка по мосту на остров Морро-Рок (Зелёная)
-      { color: "#00ff66", dash: "", pts: "125,255 320,265" },
-      // Ветка через мосты в Уотсон, Нью-Уэстбрук и Хейвуд (Жёлтая)
-      { color: "#ffb800", dash: "", pts: "445,255 460,145 765,195 835,445 735,705 555,545" },
-      // Заброшенная ветка через южный мост в Пасифику (Красный пунктир)
-      { color: "#ff2a55", dash: "8,6", pts: "470,550 470,680 315,715" }
+     const ncartRoutes2045 = [
+      // Линия A: Кольцевая вокруг Горячей Зоны (Синяя)
+      { id: "A", name: "Линия A (Кольцевая)", color: "#00f0ff", dash: "", pts: "295,280 570,280 615,415 540,545 310,545 255,415 295,280" },
+      // Линия B: Мост на космопорт Морро-Рок (Зелёная)
+      { id: "B", name: "Линия B (Морро-Рок)", color: "#00ff66", dash: "", pts: "120,255 295,280" },
+      // Линия C: Северная ветка в Уотсон и Нью-Уэстбрук (Жёлтая)
+      { id: "C", name: "Линия C (Север)", color: "#ffb800", dash: "", pts: "435,275 455,140 760,195 815,360" },
+      // Линия D: Южная рабочая ветка в Хейвуд и Ранчо Коронадо (Фиолетовая)
+      { id: "D", name: "Линия D (Юг / Хейвуд)", color: "#b84dff", dash: "", pts: "540,545 735,695 840,550" },
+      // Закрытая ветка через южный мост в Пасифику (Красный пунктир)
+      { id: "CLOSED", name: "Пасифика [ЗАКРЫТА]", color: "#ff2a55", dash: "8,6", pts: "465,550 465,675 315,715" }
     ];
 
     function renderMap() {
@@ -5490,7 +5550,7 @@
 
       const showPins = document.getElementById('layer-pins').checked;
       const showGangs = document.getElementById('layer-gangs').checked;
-      const showNcart = document.getElementById('layer-ncart').checked;
+      const ncartFilter = document.getElementById('ncart-filter')?.value || 'ALL'; // <-- 1. Сюда (вместо const showNcart = ...)
       const search = document.getElementById('map-search').value.toLowerCase();
       const cat = document.getElementById('map-cat-filter').value;
       const stars = document.getElementById('map-stars-filter').value;
@@ -5503,9 +5563,11 @@
           svgHtml += `<text x="${g.lx}" y="${g.ly}" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle" style="text-shadow: 0 0 4px #000;">${g.name}</text>`;
         });
       }
-      if (showNcart) {
+      if (ncartFilter !== 'NONE') {
         ncartRoutes2045.forEach(r => {
-          svgHtml += `<polyline points="${r.pts}" fill="none" stroke="${r.color}" stroke-width="4" stroke-dasharray="${r.dash}" opacity="0.85"/>`;
+          if (ncartFilter === 'ALL' || ncartFilter === r.id) {
+            svgHtml += `<polyline points="${r.pts}" fill="none" stroke="${r.color}" stroke-width="4" stroke-dasharray="${r.dash}" opacity="0.88"/>`;
+          }
         });
       }
       svgLayer.innerHTML = svgHtml;
