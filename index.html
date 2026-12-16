@@ -5101,15 +5101,12 @@
               <span>РАЙОН: <strong>${item.district}</strong></span>
             </div>
             <div class="card-body">${item.text}</div>
-                      <div class="tags"><span class="tag">НАГРАДА: ${item.reward}</span><span class="tag">КОНТРАКТ FIXER NET</span></div>
+            <div class="tags"><span class="tag">НАГРАДА: ${item.reward}</span><span class="tag">КОНТРАКТ FIXER NET</span></div>
             ${secretHtml}
           </div>
         `;
       });
     }
-
-    function renderPrices() {
-
     function renderPrices() {
       const container = document.getElementById('prices-list');
       container.innerHTML = '';
