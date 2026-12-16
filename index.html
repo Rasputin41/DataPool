@@ -4330,11 +4330,15 @@
     // 5. САДЫ (GARDEN PATCHES — Анонимный форум и наводки на заказы)
     // =========================================================================
     const gardensData = [
-      {
+          {
         type: "СЛУХ // ОЧЕВИДЕЦ",
         author: "NIGHT_RUNNER_45",
         title: "КТО-НИБУДЬ ВИДЕЛ ЭТУ ЖЕЛЕЗЯКУ ВЧЕРА НОЧЬЮ?!",
         text: "Возвращался из «Короткого Замыкания» около трёх ночи, и мимо меня по стене здания буквально пробежала какая-то чёрно-хромированная тварь ростом под два с половиной метра! Без опознавательных знаков Мальстрёма, двигалась тихо, как кошка, и светилась синими диодами. Ушла в сторону южных доков. Я чуть свой Kibble не выронил!",
+        comments: [
+          { user: "RUST_BUCKET", text: "Меньше жри дешёвое «Чёрное кружево» в подворотнях, бро." },
+          { user: "DOCK_RAT_02", text: "Не врёт он! В третьем доке ночью ревун сработал, а утром ворота ангара были выгнуты изнутри как фольга." }
+        ],
         secret: "Трассировка IP показала, что автор поста успел загрузить размытый снимок с оптики, но через 40 минут файл был принудительно удалён администратором Ziggurat по прямому ордеру службы безопасности Takugawa Corp."
       },
       {
@@ -4401,19 +4405,25 @@
         secret: "Анализ трафика показал, что заказ размещён через подставной узел в Верхней Марине. В уличных чатах ходят упорные слухи, что «объект» — это сбежавший экспериментальный полный киборг (FBC), а служба безопасности Takugawa Corp уже несколько часов в панике подчищает любые упоминания об этом в «Садах» и Data Pool."
       },
       {
-        fixer: "Бестия Амендиарес (Rogue)",
+        fixer: "Бестия Амендиарес (Rogue) // VIP-КАНАЛ ПОСМЕРТИЯ",
         district: "Горячая Зона",
         threat: "КРИТИЧЕСКАЯ // ★★★★★",
-        reward: "4 000 eb",
+        reward: "10 000 eb",
+        vipCode: "AFTERLIFE", // Пароль, который ты дашь игрокам в игре
+        vipHint: "ЗАШИФРОВАННЫЙ КАНАЛ «ПОСМЕРТИЯ» // ТРЕБУЕТСЯ ЛИЧНЫЙ КЛЮЧ БЕСТИИ",
+        unlocked: false,
         title: "СЛЕДЫ В КРАСНОЙ ПЫЛИ",
         text: "Извлечь защищённый носитель данных из уцелевшего серверного бункера в центре Горячей Зоны. Радиационная защита, маски от красной пыли и чёткий план отхода обязательны. Оплата по факту сдачи чипа в «Посмертии».",
         secret: "Сектор контролируют мародёры Варлока (Maelstrom). На носителе находятся старые коды доступа к подвалам разрушенной башни Арасаки; заказчик планирует перепродать их конкурентам, не ставя команду в известность."
       },
       {
-        fixer: "Мистер Кернаган (Mr. Kernaghan)",
+        fixer: "Мистер Кернаган (Mr. Kernaghan) // MIDNIGHT VIP",
         district: "Верхняя Марина",
         threat: "ВЫСОКАЯ // ★★★★☆",
-        reward: "2 500 eb",
+        reward: "6 500 eb",
+        vipCode: "KOSMOS", // Пароль от Кернагана
+        vipHint: "ЗАКРЫТЫЙ АУКЦИОН ATLANTIS // ТРЕБУЕТСЯ КОД ПРИГЛАШЕНИЯ",
+        unlocked: false,
         title: "КРЫСА НА ЗАКРЫТОМ РЫНКЕ",
         text: "Перед ближайшим ежеквартальным Ночным рынком в Club Atlantis нужно вычислить перекупщика, который пытается пронести на торги партию ворованных деков Raven с маячками слежения. Работа тихая: без стрельбы в VIP-залах.",
         secret: "Один из продавцов является осведомителем корпоративной безопасности Raven Microcybernetics и готовит облаву на всех покупателей рынков Кернагана."
@@ -4984,11 +4994,18 @@
       });
     }
 
-    function renderGardens() {
+       function renderGardens() {
       const container = document.getElementById('gardens-list');
       container.innerHTML = '';
       gardensData.forEach((item, index) => {
         const uid = `garden-${index}`;
+        const commentsHtml = (item.comments && item.comments.length) ? `
+          <div style="margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--border); font-size: 12px;">
+            <div style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px;">// ОТВЕТЫ В ВЕТКЕ (${item.comments.length}):</div>
+            ${item.comments.map(c => `<div style="margin-bottom: 4px;"><strong style="color: var(--secondary);">@${c.user}:</strong> <span style="color: var(--text-muted);">${c.text}</span></div>`).join('')}
+          </div>
+        ` : '';
+
         const secretHtml = item.secret ? `
           <div class="ice-lock-box" id="lock-${uid}">
             <span class="ice-lock-text">// ОБНАРУЖЕН СКРЫТЫЙ ПАКЕТ ДАННЫХ [ICE LEVEL: LOW]</span>
@@ -5005,10 +5022,26 @@
             </div>
             <div class="card-title" style="margin: 6px 0 8px;">${item.title}</div>
             <div class="card-body">${item.text}</div>
+            ${commentsHtml}
             ${secretHtml}
           </div>
         `;
       });
+    }
+
+    function unlockVipContract(realIndex) {
+      const input = document.getElementById(`vip-input-${realIndex}`);
+      if (!input) return;
+      const val = input.value.trim().toUpperCase();
+      const item = fixersData[realIndex];
+
+      if (item && val === item.vipCode.toUpperCase()) {
+        item.unlocked = true;
+        renderFixers();
+      } else {
+        input.value = "";
+        input.placeholder = "ДОСТУП ОТКЛОНЁН // НЕВЕРНЫЙ КЛЮЧ";
+      }
     }
 
     function renderFixers() {
@@ -5017,36 +5050,62 @@
       const container = document.getElementById('fixers-list');
       container.innerHTML = '';
 
-      fixersData
-        .filter(item => (district === 'ALL' || item.district === district) &&
-          [item.fixer, item.district, item.threat, item.title, item.text].join(' ').toLowerCase().includes(search))
-        .forEach((item, index) => {
-          const uid = `fixer-${index}`;
-          const secretHtml = item.secret ? `
-            <div class="ice-lock-box" id="lock-${uid}">
-              <span class="ice-lock-text">// ЗАШИФРОВАННЫЕ МЕТАДАННЫЕ КОНТРАКТА [ICE LEVEL: MOD]</span>
-              <button class="ice-btn" type="button" onclick="openBreachModal('${uid}')">[ ДЕШИФРОВАТЬ ]</button>
-            </div>
-            <div class="secret-block" id="secret-${uid}" style="display: none;">${item.secret}</div>
-          ` : '';
+      fixersData.forEach((item, realIndex) => {
+        const matchDistrict = (district === 'ALL' || item.district === district);
+        const matchSearch = [item.fixer, item.district, item.threat, item.title, item.text]
+          .join(' ').toLowerCase().includes(search);
+        if (!matchDistrict || !matchSearch) return;
 
+        // Если контракт закрыт VIP-кодом фиксера
+        if (item.vipCode && !item.unlocked) {
           container.innerHTML += `
-            <div class="card zone-mod">
+            <div class="card zone-combat" style="border-style: dashed;">
               <div class="card-top">
-                <div class="card-title">${item.title}</div>
+                <div class="card-title" style="color: var(--primary);">[ 🔒 ЗАШИФРОВАННЫЙ КОНТРАКТ ]</div>
                 <span class="badge badge-combat">${item.threat}</span>
               </div>
               <div class="card-sub">
-                <span>FIXER: <strong>${item.fixer}</strong></span>
+                <span>КАНАЛ: <strong>${item.fixer}</strong></span>
                 <span>РАЙОН: <strong>${item.district}</strong></span>
               </div>
-              <div class="card-body">${item.text}</div>
-              <div class="tags"><span class="tag">НАГРАДА: ${item.reward}</span><span class="tag">КОНТРАКТ FIXER NET</span></div>
-              ${secretHtml}
+              <div class="card-body" style="color: var(--text-muted); margin-bottom: 10px;">
+                ${item.vipHint || "Доступ ограничен. Введите персональный ключ доступа от фиксера:"}
+              </div>
+              <div class="pass-row">
+                <input type="text" id="vip-input-${realIndex}" placeholder="ВВЕДИТЕ КЛЮЧ ФИКСЕРА...">
+                <button class="hack-btn" type="button" onclick="unlockVipContract(${realIndex})">[ ОТКРЫТЬ ]</button>
+              </div>
             </div>
           `;
-        });
-    }
+          return;
+        }
+
+        // Обычный или уже разблокированный контракт
+        const uid = `fixer-${realIndex}`;
+        const secretHtml = item.secret ? `
+          <div class="ice-lock-box" id="lock-${uid}">
+            <span class="ice-lock-text">// ЗАШИФРОВАННЫЕ МЕТАДАННЫЕ КОНТРАКТА [ICE LEVEL: MOD]</span>
+            <button class="ice-btn" type="button" onclick="openBreachModal('${uid}')">[ ДЕШИФРОВАТЬ ]</button>
+          </div>
+          <div class="secret-block" id="secret-${uid}" style="display: none;">${item.secret}</div>
+        ` : '';
+
+        container.innerHTML += `
+          <div class="card zone-mod">
+            <div class="card-top">
+              <div class="card-title">${item.title}</div>
+              <span class="badge badge-combat">${item.threat}</span>
+            </div>
+            <div class="card-sub">
+              <span>FIXER: <strong>${item.fixer}</strong></span>
+              <span>РАЙОН: <strong>${item.district}</strong></span>
+            </div>
+            <div class="card-body">${item.text}</div>
+            <div class="tags"><span class="tag">НАГРАДА: ${item.reward}</span><span class="tag">КОНТРАКТ FIXER NET</span></div>
+            ${secretHtml}
+          </div>
+        `;
+      });
 
     function renderPrices() {
       const container = document.getElementById('prices-list');
@@ -5125,7 +5184,7 @@
       { cat: "CYBER", illegal: false, name: "Киберглаз Kiroshi (базовый)", price: 100, vendor: "Kiroshi Opticals", desc: "Оптический модуль с 3 слотами под улучшения (HL: 7 / 2d6). Требует установки в клинике." },
       { cat: "CYBER", illegal: false, name: "Модуль ночного видения / Антиослепление", price: 500, vendor: "Kiroshi Opticals", desc: "Опция для киберглаза: убирает штрафы за темноту и вспышки (HL: 3 / 1d6)." },
       { cat: "CYBER", illegal: false, name: "Киберрука «Атлас» (Cyberarm)", price: 500, vendor: "Rocklin Augmentics", desc: "Надёжный серийный протез руки с 4 слотами под модули (HL: 7 / 2d6)." },
-    { cat: "CYBER", illegal: false, name: "Кибернога (Cyberleg)", price: 100, vendor: "Rocklin Augmentics", desc: "Серийный протез ноги с 3 слотами под модули (HL: 3 / 1d6)." },
+      { cat: "CYBER", illegal: false, name: "Кибернога (Cyberleg)", price: 100, vendor: "Rocklin Augmentics", desc: "Серийный протез ноги с 3 слотами под модули (HL: 3 / 1d6)." },
       { cat: "CYBER", illegal: false, name: "Аудиокомплекс (Cyberaudio Suite)", price: 500, vendor: "Raven Microcybernetics", desc: "Базовый слуховой модуль с 3 слотами под датчики и рацию (HL: 7 / 2d6)." },
       { cat: "CYBER", illegal: false, name: "Встроенный Агент (Internal Agent)", price: 100, vendor: "Ziggurat / Rocklin", desc: "Имплант-компьютер в черепе, связь силой мысли (HL: 3 / 1d6)." },
 
