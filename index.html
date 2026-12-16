@@ -845,6 +845,64 @@
       padding: 12px;
       max-height: 240px;
     }
+    /* === ИНТЕРАКТИВНАЯ КАРТА НАЙТ-СИТИ 2045 === */
+    .nc-map-wrapper {
+      position: relative;
+      width: 100%;
+      border: 1px solid var(--secondary);
+      background: #05070c;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .nc-map-img {
+      width: 100%;
+      display: block;
+      user-select: none;
+    }
+    .map-overlay-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .map-pin {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      border: 1.5px solid #05070c;
+      cursor: pointer;
+      transition: transform 0.15s;
+      z-index: 10;
+    }
+    .map-pin:hover {
+      transform: translate(-50%, -50%) scale(1.7);
+      z-index: 25;
+    }
+    .map-pin.corp { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .map-pin.mod { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+    .map-pin.combat { background: var(--primary); box-shadow: 0 0 6px var(--primary); }
+
+    .map-tooltip {
+      background: #0b0e17;
+      border: 1px solid var(--secondary);
+      padding: 12px;
+      font-size: 12px;
+    }
+    .layer-toggles {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+    }
+    .layer-toggles label { cursor: pointer; display: flex; align-items: center; gap: 5px; }    
   </style>
 </head>
 <body>
@@ -910,6 +968,7 @@
         <button class="tab-btn" onclick="switchTab('prices', this)">[ УСЛУГИ И ТАРИФЫ ]</button>
         <button class="tab-btn" onclick="switchTab('shop', this)">[ МАГАЗИН / ЗАКАЗ ]</button>
         <button class="tab-btn" onclick="switchTab('wiki', this)">[ АРХИВ 2045 ]</button>
+        <button class="tab-btn" onclick="switchTab('map', this)">[ КАРТА ГОРОДА ]</button>
       </nav>
 
       </nav>
@@ -973,7 +1032,51 @@
 
         <div class="cards-grid" id="locations-list"></div>
       </section>
+            <!-- ВКЛАДКА: ИНТЕРАКТИВНАЯ КАРТА НАЙТ-СИТИ -->
+      <section id="tab-map" class="hidden">
+        <div class="controls">
+          <input type="text" id="map-search" placeholder="Найти точку на карте..." oninput="renderMap()">
+          <select id="map-cat-filter" onchange="renderMap()">
+            <option value="ALL">Все типы локаций</option>
+            <option value="FOOD_BAR">Еда, бары и клубы</option>
+            <option value="WEAPONS">Оружейные</option>
+            <option value="RIPPER">Риппердоки и клиники</option>
+            <option value="TECH">Техники и авто</option>
+            <option value="SHOPS">Магазины и рынки</option>
+            <option value="HOTELS">Отели и жильё</option>
+            <option value="PUBLIC">Корпо, NCPD и город</option>
+            <option value="DANGER">Опасные / закрытые зоны</option>
+          </select>
+          <select id="map-stars-filter" onchange="renderMap()">
+            <option value="ALL">Любой рейтинг ★</option>
+            <option value="5">★★★★★ (5★)</option>
+            <option value="4">★★★★☆ (4★)</option>
+            <option value="3">★★★☆☆ (3★)</option>
+            <option value="2">★★☆☆☆ (2★)</option>
+            <option value="1">★☆☆☆☆ (1★)</option>
+            <option value="0">☆☆☆☆☆ (0★)</option>
+          </select>
+        </div>
 
+        <!-- Переключатели слоёв -->
+        <div class="layer-toggles">
+          <label style="color:var(--secondary);"><input type="checkbox" id="layer-pins" checked onchange="renderMap()"> [ МАРКЕРЫ ЛОКАЦИЙ ]</label>
+          <label style="color:var(--primary);"><input type="checkbox" id="layer-gangs" checked onchange="renderMap()"> [ ТЕРРИТОРИИ БАНД ]</label>
+          <label style="color:var(--green);"><input type="checkbox" id="layer-ncart" checked onchange="renderMap()"> [ ПУТИ МЕТРО NCART ]</label>
+          <label style="color:var(--amber); margin-left:auto;"><input type="checkbox" id="gm-coord-mode"> [ РЕЖИМ МАСТЕРА: КЛИК = КООРДИНАТЫ ]</label>
+        </div>
+
+        <div class="nc-map-wrapper" id="nc-map-box">
+          <!-- Укажи здесь имя файла первой (более чистой) карты -->
+          <img src="map_2045.png" class="nc-map-img" onclick="handleMapClick(event)" alt="Карта Найт-Сити 2045">
+          <svg class="map-overlay-svg" id="map-svg-layer" viewBox="0 0 1000 800" preserveAspectRatio="none"></svg>
+          <div id="map-pins-layer"></div>
+        </div>
+
+        <div class="map-tooltip" id="map-info-box">
+          Кликните по любой точке на карте, чтобы открыть досье заведения. (Зелёный — корпо-зона, жёлтый — умеренная, красный — боевая).
+        </div>
+      </section>
       <!-- 2. ВКЛАДКА: КОРПО-РЕЕСТР И ОРИЕНТИРОВКИ NCPD -->
       <section id="tab-corps" class="hidden">
         <div class="controls">
@@ -3582,17 +3685,6 @@
         secret: "Помимо официальной работы в Kiroshi, Вакако уже начала тайно сводить наёмников с заказчиками из Старого Джапан-тауна и открыто конфликтовала с главой Тигриных Когтей Синобу Вторым."
       },
       {
-        category: "PERSON", badge: "ЛИЧНОСТЬ 2045 // ГЛАВА EDGERUNNERS INC.", zone: "combat",
-        threat: "ВЫСОКАЯ (ВЛАСТЬ БОЕВОЙ ЗОНЫ)",
-        name: "Брик Коулман (Brick Coleman)",
-        sub: "Статус: Лидер Edgerunners Inc. и владелец Jesse James' Kosher Deli | Южный Найт-Сити",
-        image: "",
-        shadowOnly: false,
-        info: "Ветеран-соло и неформальный «мэр» Старой Боевой Зоны (Южного Найт-Сити). Владелец легендарного салуна с бойцовским рингом «Кошерная лавка Джесси Джеймса» и командир дружины Edgerunners Inc..",
-        details: "<b>Как опознать (Внешность и приметы):</b> Массивный, закалённый в боях мужчина с тяжёлыми боевыми имплантами, в потёртой бронекуртке, с крупнокалиберным револьвером или дробовиком на поясе.<br><b>Где встретить:</b> За барной стойкой или у плексигласовой бойцовской клетки в салуне <b>Jesse James' Kosher Deli</b> в Южном Найт-Сити.<br><b>Положение в 2045 году:</b> Посвятил жизнь тому, чтобы очистить Южный Найт-Сити от беспредельщиков (таких как банда The Faded) и добиться официального возвращения района в состав города.<br><b>Памятка гражданину:</b> Справедливый, но суровый лидер. Если вы приехали в Южный Найт-Сити с мирными намерениями и соблюдаете правила его салуна — Брик и его люди защитят вас от уличных банд.",
-        secret: "Брик тайно финансирует популярную команду по роллер-дерби «Пушки Боевой Зоны» (Combat Zone Cannons) и ведёт негласные переговоры с мэром Эбунике о легализации статуса Старой Боевой Зоны."
-      },
-      {
         category: "PERSON", badge: "ЛИЧНОСТЬ 2045 // ВОЖАК МАЛЬСТРЁМА", zone: "combat",
         threat: "КРИТИЧЕСКАЯ",
         name: "Варлок (Warlock)",
@@ -5092,17 +5184,18 @@
     ];
     let cart = [];
 
-    const oldSwitchTab = switchTab;
+       const oldSwitchTab = switchTab;
     switchTab = function(tabName, btnElement) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       if (btnElement) btnElement.classList.add('active');
 
-      ['locations', 'corps', 'news', 'gardens', 'prices', 'wiki', 'fixers', 'shop', 'achievements'].forEach(id => {
+      ['locations', 'map', 'corps', 'news', 'gardens', 'prices', 'wiki', 'fixers', 'shop', 'achievements'].forEach(id => { // <-- ДОБАВИЛИ 'map'
         const el = document.getElementById('tab-' + id);
         if (el) el.classList.add('hidden');
       });
       document.getElementById('tab-' + tabName).classList.remove('hidden');
       if (tabName === 'shop') renderShop();
+      if (tabName === 'map') renderMap(); // <-- ДОБАВИЛИ ЗАПУСК КАРТЫ
     };
 
     function openShopCategory(category) {
@@ -5312,6 +5405,167 @@
           </div>
         `;
       }).join('');
+    }
+        // === КООРДИНАТЫ ТОЧЕК НА КАРТЕ (В % ОТ ШИРИНЫ И ВЫСОТЫ КАРТИНКИ) ===
+    const mapCoords = {
+      // Культура, клубы и спорт (верхняя часть легенды 1-10)
+      "NCU Main Campus (Главный кампус Университета Найт-Сити)": { x: 43.3, y: 46.8 },
+      "Serengeti Gallery (Галерея Серенгети)": { x: 47.4, y: 40.3 },
+      "Club Atlantis (Клуб Атлантис)": { x: 65.8, y: 31.3 },
+      "The Slammer (Слэммер)": { x: 41.3, y: 55.4 },
+      "Colonial Studios TV (Телестудия Колониал Студиос)": { x: 75.5, y: 12.1 },
+      "Cinamax Movies (Кинотеатр Синамакс)": { x: 42.3, y: 50.8 },
+      "McCartney Field Stadium (Стадион Маккартни Филд)": { x: 56.5, y: 76.2 },
+      "Night City Yacht Club (Яхт-клуб Найт-Сити)": { x: 67.6, y: 29.5 },
+
+      // Городские службы и медицина (11-26)
+      "Night City Hall (Мэрия Найт-Сити)": { x: 56.9, y: 69.2 },
+      "Hall of Justice (Дворец Правосудия / Центральный суд)": { x: 60.0, y: 63.1 },
+      "City Medical Center (Городской медцентр)": { x: 50.5, y: 67.3 },
+      "Crisis Medical Center (Кризисный медицинский центр)": { x: 78.6, y: 71.8 },
+      "Stuart Hospital (Госпиталь Стюарта)": { x: 54.4, y: 46.8 },
+      "NC Postal Central (Центральная почта Найт-Сити)": { x: 66.2, y: 34.4 },
+      "Orbital Air Spaceport & Massdriver (Космопорт Орбитал Эйр)": { x: 29.7, y: 33.4 },
+      "Medical Technologies Center (Центр МедТех)": { x: 67.2, y: 39.2 },
+      "Savage Docs (Дикие Доки)": { x: 47.5, y: 76.1 },
+
+      // Корпорации (27-41)
+      "Danger Gal HQ (Штаб-квартира Дэнджер Гэл)": { x: 67.7, y: 37.3 },
+      "Ziggurat HQ (Штаб-квартира Зиккурат)": { x: 65.1, y: 35.5 },
+      "Zhirafa Park (Технопарк «Жирафа»)": { x: 78.3, y: 64.2 },
+
+      // Отели, бары и рестораны (42-60)
+      "The Afterlife (Посмертие)": { x: 65.1, y: 43.3 },
+      "Highcourt Plaza Hotel (Отель Хайкорт Плаза)": { x: 61.9, y: 52.3 },
+      "Totentanz (Тотентанц)": { x: 60.4, y: 34.8 },
+      "The Forlorn Hope (Последняя Надежда)": { x: 60.1, y: 55.2 },
+      "The Parlor (Парлор)": { x: 52.2, y: 61.1 },
+      "Short Circuit (Короткое Замыкание)": { x: 50.4, y: 44.3 },
+      "Jesse James' Kosher Deli (Лавка Джесси Джеймса)": { x: 45.7, y: 60.3 },
+      "Parting Glass (Прощальный Бокал)": { x: 50.6, y: 46.7 },
+      "Red Door Inn (Отель Красная Дверь)": { x: 66.5, y: 53.7 },
+      "Knight Mariot Hotel (Отель Найт Мариот)": { x: 76.3, y: 43.3 },
+      "Franciscini's Cafe (Кафе Франчискини)": { x: 54.4, y: 35.7 },
+      "The Balcony (Балкон)": { x: 67.1, y: 47.1 },
+      "American Bar (Американ Бар)": { x: 40.3, y: 45.7 },
+      "Metropolitan Barbecue & Grill (Метрополитен Гриль)": { x: 42.1, y: 57.6 },
+      "NorCal's Steak House (Стейк-хаус НорКал)": { x: 74.5, y: 45.2 },
+      "Metro Café (Метро Кафе)": { x: 56.1, y: 39.2 },
+      "Chen's Oriental Garden (Восточный Сад Чэня)": { x: 64.9, y: 53.6 },
+      "The Silver Dragon (Серебряный Дракон)": { x: 66.8, y: 50.8 },
+
+      // Прочее (61-65)
+      "Camden Court (Кэмден-Корт)": { x: 46.6, y: 31.1 },
+      "Holy Angels Church (Церковь Святых Ангелов)": { x: 46.8, y: 74.0 },
+      "Holy Angels Clinic (Клиника Святых Ангелов) / Doc Drake": { x: 47.2, y: 74.5 },
+      "Playland by the Sea (Плейленд у моря)": { x: 42.1, y: 81.9 },
+      "Aldecaldo Camp (Лагерь Альдекальдо)": { x: 95.3, y: 94.3 }
+    };
+        // Примерные территории банд и пути метро NCART 2045 (координаты в системе 1000x800)
+    const gangZones2045 = [
+      { name: "МАЛЬСТРЁМ", color: "rgba(255, 42, 85, 0.25)", stroke: "#ff2a55", pts: "520,310 640,310 640,480 510,480", lx: 575, ly: 395 },
+      { name: "ТИГРИНЫЕ КОГТИ", color: "rgba(255, 184, 0, 0.22)", stroke: "#ffb800", pts: "620,480 710,480 700,620 610,600", lx: 655, ly: 550 },
+      { name: "ТРИАДА ВЭНЬ ФАН ТУН", color: "rgba(0, 240, 255, 0.18)", stroke: "#00f0ff", pts: "700,440 780,440 770,560 700,560", lx: 738, ly: 500 },
+      { name: "ЖЕЛЕЗНЫЕ ПРИЦЕЛЫ / ERI", color: "rgba(255, 42, 85, 0.20)", stroke: "#ff2a55", pts: "400,560 510,560 510,720 410,720", lx: 455, ly: 640 },
+      { name: "КУЛАКИ ВАЛЕНТИНО", color: "rgba(255, 184, 0, 0.20)", stroke: "#ffb800", pts: "720,660 880,660 860,780 700,780", lx: 790, ly: 720 },
+      { name: "ПИРАНЬИ / MILITECH", color: "rgba(0, 255, 102, 0.16)", stroke: "#00ff66", pts: "390,770 530,770 520,880 380,880", lx: 455, ly: 825 }
+    ];
+
+    const ncartRoutes2045 = [
+      // Кольцевая линия вокруг Горячей Зоны (Синяя)
+      { color: "#00f0ff", dash: "", pts: "460,330 680,330 715,500 660,670 460,670 420,500 460,330" },
+      // Ветка на космопорт Морро-Рок (Зелёная)
+      { color: "#00ff66", dash: "", pts: "305,335 460,330" },
+      // Линия в Нью-Уэстбрук и Хейвуд (Жёлтая)
+      { color: "#ffb800", dash: "", pts: "680,330 780,220 820,450 790,710 660,670" },
+      // Заброшенная ветка в Пасифику (Красный пунктир)
+      { color: "#ff2a55", dash: "8,6", pts: "460,670 425,820" }
+    ];
+
+    function renderMap() {
+      const pinsLayer = document.getElementById('map-pins-layer');
+      const svgLayer = document.getElementById('map-svg-layer');
+      if (!pinsLayer || !svgLayer) return;
+
+      const showPins = document.getElementById('layer-pins').checked;
+      const showGangs = document.getElementById('layer-gangs').checked;
+      const showNcart = document.getElementById('layer-ncart').checked;
+      const search = document.getElementById('map-search').value.toLowerCase();
+      const cat = document.getElementById('map-cat-filter').value;
+      const stars = document.getElementById('map-stars-filter').value;
+
+      // 1. Отрисовка SVG-слоёв (Банды и Метро)
+      let svgHtml = '';
+      if (showGangs) {
+        gangZones2045.forEach(g => {
+          svgHtml += `<polygon points="${g.pts}" fill="${g.color}" stroke="${g.stroke}" stroke-width="2" stroke-dasharray="5,3"/>`;
+          svgHtml += `<text x="${g.lx}" y="${g.ly}" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle" style="text-shadow: 0 0 4px #000;">${g.name}</text>`;
+        });
+      }
+      if (showNcart) {
+        ncartRoutes2045.forEach(r => {
+          svgHtml += `<polyline points="${r.pts}" fill="none" stroke="${r.color}" stroke-width="4" stroke-dasharray="${r.dash}" opacity="0.85"/>`;
+        });
+      }
+      svgLayer.innerHTML = svgHtml;
+
+      // 2. Отрисовка маркеров заведений
+      pinsLayer.innerHTML = '';
+      if (!showPins) return;
+
+      locationsData.forEach(loc => {
+        if (loc.shadowOnly && !isUnlocked) return;
+        const pos = mapCoords[loc.name];
+        if (!pos) return;
+
+        const matchCat = (cat === 'ALL' || loc.category === cat);
+        const matchStars = (stars === 'ALL' || String(loc.stars) === stars);
+        const matchText = loc.name.toLowerCase().includes(search) || loc.type.toLowerCase().includes(search);
+        if (!matchCat || !matchStars || !matchText) return;
+
+        const pin = document.createElement('div');
+        pin.className = `map-pin ${loc.zone}`;
+        pin.style.left = pos.x + '%';
+        pin.style.top = pos.y + '%';
+        pin.title = `${loc.name} (${loc.district})`;
+        pin.onclick = (e) => {
+          e.stopPropagation();
+          showMapLocationInfo(loc);
+        };
+        pinsLayer.appendChild(pin);
+      });
+    }
+
+    function showMapLocationInfo(loc) {
+      const box = document.getElementById('map-info-box');
+      const secretHtml = (isUnlocked && loc.secret)
+        ? `<div style="color:var(--primary); margin-top:6px;">[OVERRIDE]: ${loc.secret}</div>`
+        : '';
+
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:14px; color:#fff;">${loc.name} ${renderStars(loc.stars)}</strong>
+          <span class="badge badge-${loc.zone}">${loc.district} // ${loc.zoneLabel}</span>
+        </div>
+        <div style="color:var(--text-muted); font-size:11px; margin-bottom:6px;">// ${loc.type}</div>
+        <div>${loc.info}</div>
+        <div style="margin-top:8px; font-size:12px; border-top:1px dashed var(--border); padding-top:6px;">${loc.details}</div>
+        ${secretHtml}
+      `;
+    }
+
+    // Режим Мастера: клик по карте копирует готовый шаблон координат для новых точек
+    function handleMapClick(event) {
+      if (!document.getElementById('gm-coord-mode')?.checked) return;
+      const rect = event.target.getBoundingClientRect();
+      const x = (((event.clientX - rect.left) / rect.width) * 100).toFixed(1);
+      const y = (((event.clientY - rect.top) / rect.height) * 100).toFixed(1);
+      const codeLine = `"Точное название из locationsData": { x: ${x}, y: ${y} },`;
+      navigator.clipboard?.writeText(codeLine);
+      document.getElementById('map-info-box').innerHTML = `
+        <strong style="color:var(--amber);">[КООРДИНАТЫ СКОПИРОВАНЫ В БУФЕР]:</strong>
+        <code style="display:block; background:#05070c; padding:6px; margin-top:4px; color:var(--green);">${codeLine}</code>
+      `;
     }
   </script>
 </body>
