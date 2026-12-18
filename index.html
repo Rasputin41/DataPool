@@ -882,6 +882,26 @@
       transform: translate(-50%, -50%) scale(1.7);
       z-index: 25;
     }
+        /* Маркеры-логотипы для корпораций и особых точек */
+    .map-pin-icon {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      transform: translate(-50%, -50%);
+      object-fit: contain;
+      background: #05070c;
+      border: 1.5px solid var(--green);
+      border-radius: 4px;
+      padding: 2px;
+      cursor: pointer;
+      transition: transform 0.15s;
+      z-index: 15;
+      box-shadow: 0 0 8px rgba(0, 255, 102, 0.45);
+    }
+    .map-pin-icon:hover {
+      transform: translate(-50%, -50%) scale(1.6);
+      z-index: 30;
+    }
     .map-pin.corp { background: var(--green); box-shadow: 0 0 6px var(--green); }
     .map-pin.mod { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
     .map-pin.combat { background: var(--primary); box-shadow: 0 0 6px var(--primary); }
