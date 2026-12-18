@@ -1220,16 +1220,15 @@
 
     <!-- Правая колонка: Реклама и Банды (выровнено по левой колонке) -->
     <aside class="sidebar">
-<!-- 4. Реклама оружия -->
+      <!-- 4. Реклама оружия -->
       <div class="ad-box clickable-ad" onclick="openShopCategory('WEAPONS')" style="border-top: 2px solid var(--secondary); color: var(--secondary);">
         <span class="ad-label">// ЛИЦЕНЗИРОВАННАЯ ОБОРОНА</span>
-        <!-- <img src="img/ad_militech.png" class="ad-img" alt="Militech"> -->
         <div class="ad-title">MILITECH™ CIVILIAN</div>
         <div class="ad-text">Гражданские пистолеты, кевлар и бронежилеты. Требуется ID-чип без судимостей.</div>
         <div class="ad-cta">[ ПЕРЕЙТИ В ОРУЖЕЙНУЮ ]</div>
       </div>
 
-      <!-- 2. Виджет банд (строго напротив Уровней угрозы NCPD) -->
+      <!-- 2. Виджет банд -->
       <div class="widget-box">
         <div class="widget-title">// АКТИВНОСТЬ БАНД</div>
         <div class="widget-row"><span>Мальстрём</span><span style="color:var(--primary)">Горячая Зона</span></div>
@@ -1244,12 +1243,12 @@
       <!-- 3. Реклама кибервара -->
       <div class="ad-box clickable-ad" onclick="openShopCategory('CYBER')" style="border-top: 2px solid var(--green); color: var(--green);">
         <span class="ad-label">// КИБЕРВАР // ОФИЦИАЛЬНЫЙ КАТАЛОГ</span>
-        <!-- <img src="img/ad_rocklin.png" class="ad-img" alt="Rocklin"> -->
         <div class="ad-title">ROCKLIN AUGMENTICS</div>
         <div class="ad-text">Киберконечности серии «Атлас» и базовые нейроинтерфейсы. Доставка вашему рипердоку.</div>
         <div class="ad-cta">[ ОТКРЫТЬ КАТАЛОГ ]</div>
       </div>
     </aside>
+  </div>
 
   <!-- МОДАЛЬНОЕ ОКНО МИНИ-ВЗЛОМА (BREACH PROTOCOL) -->
   <div class="modal-overlay" id="breach-modal">
@@ -1268,28 +1267,44 @@
         </div>
       </div>
 
-<!-- Способ 2: Интерактивный подбор матричного кода -->
-<div class="breach-section" style="margin-bottom: 0;">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-    <div class="breach-label" style="margin-bottom: 0;">СПОСОБ 2: ВЗЛОМ ПРОТОКОЛА</div>
-    <div id="breach-timer" style="color: var(--primary); font-weight: 800; font-size: 13px;">ОЖИДАНИЕ ВВОДА...</div>
-  </div>
+      <!-- Способ 2: Усложнённая Сетевая Архитектура Cyberpunk RED (2045) -->
+      <div class="breach-section" style="margin-bottom: 0;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+          <div class="breach-label" style="margin-bottom: 0;">СПОСОБ 2: ВЗЛОМ АРХИТЕКТУРЫ</div>
+          <div style="font-size: 11px; font-weight: 800; color: var(--amber);">TRACE: <span id="trace-timer">15.0s</span></div>
+          <div style="font-size: 11px; font-weight: 800; color: var(--secondary);">REZ: <span id="deck-rez">100%</span></div>
+        </div>
 
-  <div class="matrix-target">
-    <span>ЦЕЛЬ:</span>
-    <span class="hex-badge" id="target-0">55</span>
-    <span class="hex-badge" id="target-1">BD</span>
-    <span class="hex-badge" id="target-2">E9</span>
-    <span class="hex-badge" id="target-3">7A</span>
-    <button class="hack-btn" style="margin-left:auto; padding: 3px 8px;" onclick="initMatrix()">СБРОС</button>
-  </div>
+        <!-- Этажи (лифт) -->
+        <div id="arch-floors" style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px;"></div>
 
-  <div id="buffer-info" style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">
-    БУФЕР: [ <span id="buffer-slots" style="color: var(--secondary);">_ _ _ _ _ _</span> ] // ХОД: <span id="axis-hint" style="color: var(--amber);">ВЕРХНЯЯ СТРОКА</span>
-  </div>
+        <!-- Лог деки -->
+        <div id="arch-log" style="background: #040508; border-left: 2px solid var(--primary); padding: 7px 9px; font-size: 11px; color: var(--text-main); margin-bottom: 10px; min-height: 36px;">
+          Ожидание запуска... Таймер трассировки Ziggurat стартует после первого действия.
+        </div>
 
-  <div class="matrix-grid" id="matrix-grid" style="grid-template-columns: repeat(5, 1fr);"></div>
-</div>
+        <!-- 6 программ кибердеки -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;">
+          <button class="hex-btn available" type="button" style="padding:7px 4px; font-size:11px;" onclick="runDeckProgram('BACKDOOR')">
+            [ BACKDOOR ]<br><span style="font-size:9px; color:var(--text-muted); font-weight:400;">Пароли</span>
+          </button>
+          <button class="hex-btn available" type="button" style="padding:7px 4px; font-size:11px;" onclick="runDeckProgram('WORM')">
+            [ WORM ]<br><span style="font-size:9px; color:var(--text-muted); font-weight:400;">Файрволы</span>
+          </button>
+          <button class="hex-btn available" type="button" style="padding:7px 4px; font-size:11px;" onclick="runDeckProgram('SWORD')">
+            [ SWORD ]<br><span style="font-size:9px; color:var(--text-muted); font-weight:400;">Лёд (Атака)</span>
+          </button>
+          <button class="hex-btn available" type="button" style="padding:7px 4px; font-size:11px;" onclick="runDeckProgram('BANHAMMER')">
+            [ BANHAMMER ]<br><span style="font-size:9px; color:var(--text-muted); font-weight:400;">Тяжёлый Лёд</span>
+          </button>
+          <button class="hex-btn available" type="button" style="padding:7px 4px; font-size:11px;" onclick="runDeckProgram('CLOAK')">
+            [ CLOAK ]<br><span style="font-size:9px; color:var(--text-muted); font-weight:400;">Демоны</span>
+          </button>
+          <button class="hex-btn" type="button" style="padding:7px 4px; font-size:11px; border-color:var(--primary); color:var(--primary);" onclick="initMatrix()">
+            [ JACK OUT ]<br><span style="font-size:9px; color:var(--text-muted); font-weight:400;">Сброс</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
   <script>
@@ -4651,8 +4666,7 @@
       initMatrix();
     }
 
-    function closeBreachModal() {
-      stopTimer();
+  function closeBreachModal() {
       document.getElementById('breach-modal').classList.remove('open');
     }
 
@@ -4704,176 +4718,143 @@
       renderAchievements();
     }
 
-    // Логика мини-игры подбора матричного кода
-    const HEX_POOL = ["1C", "55", "BD", "E9", "7A", "FF"];
-    const GRID_SIZE = 5;
-    let currentTargetLen = 4;
-    const BUFFER_MAX = 6;
+    // Усложнённая логика сетевой архитектуры Cyberpunk RED (2045) с таймером трассировки
+    const NODE_POOL = [
+      { name: "ШЛЮЗ АВТОРИЗАЦИИ (СЛ 8)", prog: "BACKDOOR", type: "Пароль" },
+      { name: "БРАНДМАУЭР CITINET v4.6", prog: "WORM", type: "Файрвол" },
+      { name: "ЧЁРНЫЙ ЛЁД: АСПИД (ASP)", prog: "SWORD", type: "Лёгкий Лёд" },
+      { name: "ЧЁРНЫЙ ЛЁД: ГОРГОНА", prog: "BANHAMMER", type: "Тяжёлый Лёд" },
+      { name: "ЧЁРНЫЙ ЛЁД: АДСКИЙ ПЁС", prog: "BANHAMMER", type: "Тяжёлый Лёд" },
+      { name: "ДЕМОН-СКАНЕР ZIGGURAT", prog: "CLOAK", type: "Демон" },
+      { name: "ДЕМОН-ТРАССИРОВЩИК ICE", prog: "CLOAK", type: "Демон" }
+    ];
+    const ROOT_NODE = { name: "КОРНЕВОЙ УЗЕЛ // ROOT", prog: "BACKDOOR", type: "Пароль Root" };
 
-    let matrixData = [];
-    let targetSequence = [];
-    let buffer = [];
-    let currentAxis = 'row';
-    let activeIndex = 0;
-    let timerInterval = null;
-    let timeLeft = 10.0;
-    let timerStarted = false;
+    let archLevels = [];
+    let currentLevel = 0;
+    let deckRez = 100;
+    let archLocked = false;
+    let traceTimer = null;
+    let traceLeft = 15.0;
+    let traceActive = false;
 
-    function stopTimer() {
-      clearInterval(timerInterval);
-      timerStarted = false;
+    function stopTraceTimer() {
+      clearInterval(traceTimer);
+      traceActive = false;
     }
 
-    function startTimer() {
-      if (timerStarted) return;
-      timerStarted = true;
-      timerInterval = setInterval(() => {
-        timeLeft -= 0.1;
-        const timerEl = document.getElementById('breach-timer');
-        if (timeLeft <= 0) {
-          stopTimer();
-          timerEl.textContent = "ВРЕМЯ ВЫШЛО // СБРОС ЛЬДА";
-          setTimeout(initMatrix, 1000);
+    function startTraceTimer() {
+      if (traceActive) return;
+      traceActive = true;
+      traceTimer = setInterval(() => {
+        traceLeft -= 0.1;
+        const timerEl = document.getElementById('trace-timer');
+        if (!timerEl) return stopTraceTimer();
+
+        if (traceLeft <= 0) {
+          stopTraceTimer();
+          archLocked = true;
+          timerEl.textContent = "0.0s [ОБНАРУЖЕН!]";
+          timerEl.style.color = "var(--primary)";
+          document.getElementById('arch-log').innerHTML =
+            `<span style="color:var(--primary);">ТРЕВОГА! Ziggurat отследил ваш узел! Аварийный сброс соединения...</span>`;
+          setTimeout(initMatrix, 1500);
         } else {
-          timerEl.textContent = `ВРЕМЯ: ${timeLeft.toFixed(1)}s`;
+          timerEl.textContent = traceLeft.toFixed(1) + "s";
+          if (traceLeft <= 5.0) timerEl.style.color = "var(--primary)";
         }
       }, 100);
     }
 
     function initMatrix() {
-      stopTimer();
-      timeLeft = 10.0;
-      document.getElementById('breach-timer').textContent = "ТАЙМЕР: 10.0s (СТАРТ ПО КЛИКУ)";
-      
-      currentTargetLen = breachTargetId ? 3 : 4;
-      buffer = [];
-      currentAxis = 'row';
-      activeIndex = 0;
+      stopTraceTimer();
+      deckRez = 100;
+      currentLevel = 0;
+      archLocked = false;
+      traceLeft = breachTargetId ? 12.0 : 15.0; // На узлах карточек времени чуть меньше, но этажей меньше
 
-      // Генерируем матрицу 5x5
-      matrixData = Array.from({ length: GRID_SIZE }, () =>
-        Array.from({ length: GRID_SIZE }, () => ({
-          code: HEX_POOL[Math.floor(Math.random() * HEX_POOL.length)],
-          used: false
-        }))
-      );
+      const rezEl = document.getElementById('deck-rez');
+      const timerEl = document.getElementById('trace-timer');
+      if (rezEl) { rezEl.textContent = "100%"; rezEl.style.color = "var(--secondary)"; }
+      if (timerEl) { timerEl.textContent = traceLeft.toFixed(1) + "s"; timerEl.style.color = "var(--amber)"; }
 
-      // Строим гарантированно проходимый путь из верхней строки
-      targetSequence = [];
-      let simAxis = 'row';
-      let simIndex = 0;
-      let visited = new Set();
+      // Перемешиваем случайные узлы и добавляем финальный ROOT
+      const shuffled = [...NODE_POOL].sort(() => Math.random() - 0.5);
+      const depth = breachTargetId ? 3 : 4; // 3 случайных + 1 Root = 4 или 5 этажей
+      archLevels = [...shuffled.slice(0, depth), ROOT_NODE];
 
-      for (let step = 0; step < currentTargetLen; step++) {
-        let candidates = [];
-        for (let i = 0; i < GRID_SIZE; i++) {
-          let r = simAxis === 'row' ? simIndex : i;
-          let c = simAxis === 'row' ? i : simIndex;
-          if (!visited.has(`${r},${c}`)) candidates.push({ r, c });
-        }
-        const pick = candidates[Math.floor(Math.random() * candidates.length)];
-        visited.add(`${pick.r},${pick.c}`);
-        targetSequence.push(matrixData[pick.r][pick.c].code);
-
-        if (simAxis === 'row') {
-          simAxis = 'col';
-          simIndex = pick.c;
-        } else {
-          simAxis = 'row';
-          simIndex = pick.r;
-        }
+      const logEl = document.getElementById('arch-log');
+      if (logEl) {
+        logEl.textContent = `Уровень 01: Обнаружен «${archLevels[0].name}». Выберите контр-программу!`;
       }
-
-      renderMatrixUI();
+      renderArchUI();
     }
 
-    function renderMatrixUI() {
-      // Правильный поиск максимального префикса targetSequence в конце buffer
-      let matchedCount = 0;
-      for (let start = 0; start < buffer.length; start++) {
-        let k = 0;
-        while (start + k < buffer.length && k < currentTargetLen && buffer[start + k] === targetSequence[k]) {
-          k++;
+    function renderArchUI() {
+      const container = document.getElementById('arch-floors');
+      if (!container) return;
+      container.innerHTML = '';
+
+      archLevels.forEach((node, idx) => {
+        let badge = "[ ЗАКРЫТО ]";
+        let color = "var(--text-muted)";
+        let border = "var(--border)";
+
+        if (idx < currentLevel) {
+          badge = "[ ВЗЛОМАНО ]";
+          color = "var(--green)";
+          border = "var(--green)";
+        } else if (idx === currentLevel && !archLocked) {
+          badge = "◄ АТАКА";
+          color = "#fff";
+          border = "var(--primary)";
         }
-        if (start + k === buffer.length && k > matchedCount) {
-          matchedCount = k;
-        }
-      }
 
-      for (let i = 0; i < 4; i++) {
-        const el = document.getElementById('target-' + i);
-        if (i < currentTargetLen) {
-          el.style.display = 'inline-block';
-          el.textContent = targetSequence[i];
-          el.classList.toggle('matched', i < matchedCount);
-        } else {
-          el.style.display = 'none';
-        }
-      }
-
-      const slots = [];
-      for (let i = 0; i < BUFFER_MAX; i++) {
-        slots.push(buffer[i] || '_');
-      }
-      document.getElementById('buffer-slots').textContent = slots.join(' ');
-      document.getElementById('axis-hint').textContent = 
-        currentAxis === 'row' ? `СТРОКА #${activeIndex + 1}` : `СТОЛБЕЦ #${activeIndex + 1}`;
-
-      const grid = document.getElementById('matrix-grid');
-      grid.innerHTML = '';
-
-      for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < GRID_SIZE; c++) {
-          const cell = matrixData[r][c];
-          const btn = document.createElement('button');
-          btn.className = 'hex-btn';
-          btn.textContent = cell.code;
-
-          const isAllowed = !cell.used && (
-            (currentAxis === 'row' && r === activeIndex) ||
-            (currentAxis === 'col' && c === activeIndex)
-          );
-
-          if (cell.used) {
-            btn.classList.add('used');
-          } else if (isAllowed) {
-            btn.classList.add('available');
-            btn.onclick = () => handleMatrixClick(r, c);
-          } else {
-            btn.classList.add('disabled-axis');
-          }
-
-          grid.appendChild(btn);
-        }
-      }
-
-      if (matchedCount === currentTargetLen) {
-        stopTimer();
-        setTimeout(completeBreach, 300);
-      } else if (buffer.length >= BUFFER_MAX) {
-        stopTimer();
-        document.getElementById('breach-timer').textContent = "БУФЕР ПЕРЕПОЛНЕН // СБРОС";
-        setTimeout(initMatrix, 1000);
-      }
+        container.innerHTML += `
+          <div style="display:flex; justify-content:space-between; padding:5px 8px; background:#090b12; border:1px solid ${border}; font-size:11px; color:${color};">
+            <span>0${idx + 1} // ${node.name}</span>
+            <strong>${badge}</strong>
+          </div>
+        `;
+      });
     }
 
-    function handleMatrixClick(r, c) {
-      startTimer();
-      matrixData[r][c].used = true;
-      buffer.push(matrixData[r][c].code);
+    function runDeckProgram(prog) {
+      if (archLocked) return;
+      startTraceTimer(); // Запуск таймера трассировки при первом клике
 
-      if (currentAxis === 'row') {
-        currentAxis = 'col';
-        activeIndex = c;
+      const logEl = document.getElementById('arch-log');
+      const target = archLevels[currentLevel];
+
+      if (prog === target.prog) {
+        currentLevel++;
+        if (currentLevel >= archLevels.length) {
+          stopTraceTimer();
+          archLocked = true;
+          logEl.innerHTML = `<span style="color:var(--green);">ROOT-ДОСТУП ПОЛУЧЕН! Следы в логах Ziggurat затёрты.</span>`;
+          renderArchUI();
+          setTimeout(completeBreach, 450);
+          return;
+        }
+        logEl.textContent = `Успех! ${prog} нейтрализовал защиту. Этаж 0${currentLevel + 1}: «${archLevels[currentLevel].name}».`;
       } else {
-        currentAxis = 'row';
-        activeIndex = r;
+        deckRez -= 35;
+        traceLeft = Math.max(0.5, traceLeft - 2.0); // Ошибка также ускоряет обнаружение на 2 сек!
+        if (deckRez <= 0) {
+          stopTraceTimer();
+          deckRez = 0;
+          archLocked = true;
+          document.getElementById('deck-rez').style.color = "var(--primary)";
+          logEl.innerHTML = `<span style="color:var(--primary);">БУФЕР ВЫЖЖЕН! Чёрный Лёд выбросил вас из сети (JACK OUT).</span>`;
+          setTimeout(initMatrix, 1400);
+        } else {
+          document.getElementById('deck-rez').style.color = "var(--amber)";
+          logEl.innerHTML = `<span style="color:var(--amber);">СБОЙ!</span> ${prog} бесполезен против «${target.name}» (-35% REZ, -2.0s TRACE).`;
+        }
+        document.getElementById('deck-rez').textContent = deckRez + "%";
       }
-
-      renderMatrixUI();
+      renderArchUI();
     }
-
-
 
     function switchTab(tabName, btnElement) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
