@@ -5650,7 +5650,7 @@
           svgHtml += `<text x="${g.lx}" y="${g.ly}" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle" style="text-shadow: 0 0 4px #000;">${g.name}</text>`;
         });
       }
-      if (ncartFilter !== 'NONE') {
+       if (ncartFilter !== 'NONE') {
         ncartRoutes2045.forEach(r => {
           if (ncartFilter === 'ALL' || ncartFilter === r.id) {
             svgHtml += `<polyline points="${r.pts}" fill="none" stroke="${r.color}" stroke-width="4" stroke-dasharray="${r.dash}" opacity="0.88"/>`;
@@ -5691,7 +5691,6 @@
       }
 
       if (!showPins) return;
-
 
       // Объединяем заведения и корпорации в один общий пул для карты
       const allMapEntities = [
