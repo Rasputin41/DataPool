@@ -5654,7 +5654,19 @@
         ncartRoutes2045.forEach(r => {
           if (ncartFilter === 'ALL' || ncartFilter === r.id) {
             svgHtml += `<polyline points="${r.pts}" fill="none" stroke="${r.color}" stroke-width="4" stroke-dasharray="${r.dash}" opacity="0.88"/>`;
-               if (ncartFilter !== 'NONE') {
+       if (ncartFilter !== 'NONE') {
+        ncartRoutes2045.forEach(r => {
+          if (ncartFilter === 'ALL' || ncartFilter === r.id) {
+            svgHtml += `<polyline points="${r.pts}" fill="none" stroke="${r.color}" stroke-width="4" stroke-dasharray="${r.dash}" opacity="0.88"/>`;
+          }
+        });
+      }
+      svgLayer.innerHTML = svgHtml;
+
+      // 2. Отрисовка станций NCART, маркеров заведений и корпораций
+      pinsLayer.innerHTML = '';
+
+      if (ncartFilter !== 'NONE') {
         ncartStations2045.forEach(st => {
           if (ncartFilter !== 'ALL' && ncartFilter !== st.line) return;
           const dot = document.createElement('div');
@@ -5681,10 +5693,7 @@
           pinsLayer.appendChild(dot);
         });
       }
-      svgLayer.innerHTML = svgHtml;
 
-          // 2. Отрисовка маркеров заведений и корпораций
-      pinsLayer.innerHTML = '';
       if (!showPins) return;
 
       // Объединяем заведения и корпорации в один общий пул для карты
