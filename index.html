@@ -5652,10 +5652,13 @@
         ncartRoutes2045.forEach(r => {
           if (ncartFilter === 'ALL' || ncartFilter === r.id) {
             svgHtml += `<polyline points="${r.pts}" fill="none" stroke="${r.color}" stroke-width="4" stroke-dasharray="${r.dash}" opacity="0.88"/>`;
-                    ncartStations2045.forEach(st => {
+         ncartStations2045.forEach(st => {
           if (ncartFilter === 'ALL' || ncartFilter === st.line) {
+            const dx = st.dx ?? 8;
+            const dy = st.dy ?? 3;
+            const anchor = st.anchor || 'start';
             svgHtml += `<circle cx="${st.x}" cy="${st.y}" r="5" fill="#05070c" stroke="#00ff66" stroke-width="2.5"/>`;
-            svgHtml += `<text x="${st.x + 8}" y="${st.y + 3}" fill="#e2e8f0" font-size="9" style="text-shadow: 0 0 3px #000;">${st.name}</text>`;
+            svgHtml += `<text x="${st.x + dx}" y="${st.y + dy}" fill="#e2e8f0" font-size="9" text-anchor="${anchor}" style="text-shadow: 0 0 3px #000;">${st.name}</text>`;
           }
         });
 
