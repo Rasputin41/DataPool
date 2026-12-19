@@ -5605,28 +5605,30 @@
       { id: "CLOSED", name: "Пасифика [ЗАКРЫТА]", color: "#ff2a55", dash: "8,6", pts: "468,548 468,695 315,745" }
     ];
         // Подтверждённые станции NCART 2045 (сетка SVG 1000x800, привязка к фильтру A/B/C/D)
-   const ncartStations2045 = [
-      // Линия A (Кольцевая вокруг центра острова)
-      { line: "A", name: "Ferris Boulevard (Little Europe)", x: 315, y: 345, dx: 8, dy: 3, anchor: "start" },
-      { line: "A", name: "Stadium Station (Upper Marina)", x: 585, y: 280, dx: 8, dy: -6, anchor: "start" },
-      { line: "A", name: "Pigeon Boulevard (Little China)", x: 645, y: 382, dx: 8, dy: 3, anchor: "start" },
-      { line: "A", name: "Kue Street (Little China)", x: 655, y: 428, dx: 8, dy: 3, anchor: "start" },
+    // Станции NCART 2045 в процентах от картинки (как в mapCoords и Режиме Мастера)
+    const ncartStations2045 = [
+      // Линия A (Кольцевая по острову)
+      { line: "A", name: "Ferris Boulevard (Little Europe)", x: 32.5, y: 41.5, side: "right" },
+      { line: "A", name: "Stadium Station (Upper Marina)", x: 61.5, y: 34.8, side: "right" },
+      { line: "A", name: "Pigeon Boulevard (Little China)", x: 66.2, y: 46.8, side: "right" },
+      { line: "A", name: "Kue Street (Little China)", x: 66.8, y: 51.2, side: "right" },
 
       // Линия B (Шаттл на Морро-Рок)
-      { line: "B", name: "Morro Rock Terminal (Orbital Air)", x: 128, y: 256, dx: 8, dy: 12, anchor: "start" },
+      { line: "B", name: "Morro Rock Terminal (Orbital Air)", x: 13.1, y: 31.2, side: "right" },
 
       // Линия C (Север — Watson Development и New Westbrook)
-      { line: "C", name: "Muren Street (Watson Dev.)", x: 438, y: 246, dx: -8, dy: 3, anchor: "end" },
-      { line: "C", name: "Ackerman Avenue (Watson Dev.)", x: 440, y: 212, dx: -8, dy: 3, anchor: "end" },
-      { line: "C", name: "Eisenhower Street (Watson Dev.)", x: 441, y: 178, dx: -8, dy: 3, anchor: "end" },
-      { line: "C", name: "H10 Station (Watson Dev.)", x: 442, y: 145, dx: -8, dy: -5, anchor: "end" },
-      { line: "C", name: "Francis Drake Avenue (Watson Dev.)", x: 545, y: 142, dx: 0, dy: -9, anchor: "middle" },
-      { line: "C", name: "Kenson Street (New Westbrook)", x: 755, y: 210, dx: -8, dy: 3, anchor: "end" },
+      { line: "C", name: "Muren Street (Watson Dev.)", x: 46.5, y: 20.6, side: "left" },
+      { line: "C", name: "Ackerman Avenue (Watson Dev.)", x: 47.0, y: 17.8, side: "left" },
+      { line: "C", name: "Eisenhower Street (Watson Dev.)", x: 47.5, y: 15.2, side: "left" },
+      { line: "C", name: "H10 Station (Watson Dev.)", x: 48.0, y: 12.6, side: "left" },
+      { line: "C", name: "Francis Drake Avenue (Watson Dev.)", x: 54.5, y: 12.8, side: "right" },
+      { line: "C", name: "Kenson Street (New Westbrook)", x: 72.8, y: 25.4, side: "right" },
 
       // Линия D (Юг — Heywood)
-      { line: "D", name: "Industrial Zone Station (Heywood)", x: 715, y: 602, dx: -8, dy: 3, anchor: "end" },
-      { line: "D", name: "Heywood Docks Station", x: 648, y: 650, dx: -8, dy: 3, anchor: "end" }
+      { line: "D", name: "Industrial Zone Station (Heywood)", x: 70.6, y: 73.2, side: "left" },
+      { line: "D", name: "Heywood Docks Station", x: 64.5, y: 80.5, side: "left" }
     ];
+
 
     function renderMap() {
       const pinsLayer = document.getElementById('map-pins-layer');
@@ -5652,17 +5654,31 @@
         ncartRoutes2045.forEach(r => {
           if (ncartFilter === 'ALL' || ncartFilter === r.id) {
             svgHtml += `<polyline points="${r.pts}" fill="none" stroke="${r.color}" stroke-width="4" stroke-dasharray="${r.dash}" opacity="0.88"/>`;
-         ncartStations2045.forEach(st => {
-          if (ncartFilter === 'ALL' || ncartFilter === st.line) {
-            const dx = st.dx ?? 8;
-            const dy = st.dy ?? 3;
-            const anchor = st.anchor || 'start';
-            svgHtml += `<circle cx="${st.x}" cy="${st.y}" r="5" fill="#05070c" stroke="#00ff66" stroke-width="2.5"/>`;
-            svgHtml += `<text x="${st.x + dx}" y="${st.y + dy}" fill="#e2e8f0" font-size="9" text-anchor="${anchor}" style="text-shadow: 0 0 3px #000;">${st.name}</text>`;
-          }
-        });
+               if (ncartFilter !== 'NONE') {
+        ncartStations2045.forEach(st => {
+          if (ncartFilter !== 'ALL' && ncartFilter !== st.line) return;
+          const dot = document.createElement('div');
+          dot.style.cssText = `
+            position:absolute; left:${st.x}%; top:${st.y}%;
+            width:10px; height:10px; border-radius:50%;
+            transform:translate(-50%,-50%);
+            background:#05070c; border:2.5px solid var(--green);
+            z-index:18; pointer-events:auto; cursor:pointer;
+          `;
+          dot.title = `NCART [${st.line}] — ${st.name} (1 eb/остановка)`;
 
-          }
+          const label = document.createElement('span');
+          const posCss = st.side === 'left'
+            ? 'right:12px; text-align:right;'
+            : 'left:12px; text-align:left;';
+          label.style.cssText = `
+            position:absolute; top:50%; transform:translateY(-50%);
+            ${posCss} white-space:nowrap; font-size:9px; color:#e2e8f0;
+            text-shadow:0 0 3px #000, 0 0 3px #000; pointer-events:none;
+          `;
+          label.textContent = st.name;
+          dot.appendChild(label);
+          pinsLayer.appendChild(dot);
         });
       }
       svgLayer.innerHTML = svgHtml;
