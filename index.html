@@ -923,6 +923,67 @@
       border: 1px solid var(--border);
     }
     .layer-toggles label { cursor: pointer; display: flex; align-items: center; gap: 5px; }    
+       .nc-map-wrapper {
+      height: 540px;
+      cursor: grab;
+      touch-action: none;
+    }
+    .nc-map-wrapper.dragging {
+      cursor: grabbing;
+    }
+    .nc-map-stage {
+      position: relative;
+      width: 100%;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+    .map-toolbar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      font-size: 11px;
+    }
+    .map-tool-btn {
+      background: #090b10;
+      border: 1px solid var(--secondary);
+      color: var(--secondary);
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .map-tool-btn.active {
+      background: var(--secondary);
+      color: #05070a;
+    }
+    .map-tool-btn.danger {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .wp-pin {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--amber);
+      color: #05070a;
+      border: 2px solid #05070c;
+      font-size: 9px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 22;
+      pointer-events: none;
+      box-shadow: 0 0 8px var(--amber);
+    }
   </style>
 </head>
 <body>
@@ -1098,11 +1159,23 @@
           <label style="color:var(--amber); margin-left:auto;"><input type="checkbox" id="gm-coord-mode"> [ РЕЖИМ МАСТЕРА: КЛИК = КООРДИНАТЫ ]</label>
         </div>
 
+               <div class="map-toolbar">
+          <button class="map-tool-btn" type="button" onclick="zoomMapBy(0.35)">[ + ]</button>
+          <button class="map-tool-btn" type="button" onclick="zoomMapBy(-0.35)">[ - ]</button>
+          <button class="map-tool-btn" type="button" onclick="resetMapView()">[ 100% ]</button>
+          <span style="color:var(--text-muted);" id="map-zoom-label">ZOOM: 100%</span>
+          <button class="map-tool-btn" type="button" id="route-mode-btn" onclick="toggleRouteMode()">[ МАРШРУТ: ВЫКЛ ]</button>
+          <button class="map-tool-btn" type="button" onclick="undoWaypoint()">[ ОТМЕНИТЬ ТОЧКУ ]</button>
+          <button class="map-tool-btn danger" type="button" onclick="clearWaypoints()">[ СБРОС ]</button>
+          <button class="map-tool-btn" type="button" style="margin-left:auto; border-color:var(--green); color:var(--green);" onclick="copyRouteLink()">[ ССЫЛКА НА МАРШРУТ ]</button>
+        </div>
+
         <div class="nc-map-wrapper" id="nc-map-box">
-          <!-- Укажи здесь имя файла первой (более чистой) карты -->
-          <img src="Карта Найт-Сити.png" class="nc-map-img" onclick="handleMapClick(event)" alt="Карта Найт-Сити 2045">
-          <svg class="map-overlay-svg" id="map-svg-layer" viewBox="0 0 1000 800" preserveAspectRatio="none"></svg>
-          <div id="map-pins-layer"></div>
+          <div class="nc-map-stage" id="nc-map-stage">
+            <img src="Карта Найт-Сити.png" class="nc-map-img" draggable="false" alt="Карта Найт-Сити 2045">
+            <svg class="map-overlay-svg" id="map-svg-layer" viewBox="0 0 1000 800" preserveAspectRatio="none"></svg>
+            <div id="map-pins-layer"></div>
+          </div>
         </div>
 
         <div class="map-tooltip" id="map-info-box">
@@ -5631,6 +5704,171 @@
 
 
     function renderMap() {
+          let mapScale = 1;
+    let mapPanX = 0;
+    let mapPanY = 0;
+    let isDraggingMap = false;
+    let dragMoved = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let routeMode = false;
+    let routeWaypoints = [];
+
+    function clampMapPan() {
+      const box = document.getElementById('nc-map-box');
+      const stage = document.getElementById('nc-map-stage');
+      if (!box || !stage) return;
+      const minX = Math.min(0, box.clientWidth - stage.offsetWidth * mapScale);
+      const minY = Math.min(0, box.clientHeight - stage.offsetHeight * mapScale);
+      mapPanX = Math.max(minX, Math.min(0, mapPanX));
+      mapPanY = Math.max(minY, Math.min(0, mapPanY));
+    }
+
+    function applyMapTransform() {
+      const stage = document.getElementById('nc-map-stage');
+      const label = document.getElementById('map-zoom-label');
+      if (!stage) return;
+      clampMapPan();
+      stage.style.transform = `translate(${mapPanX}px, ${mapPanY}px) scale(${mapScale})`;
+      if (label) label.textContent = `ZOOM: ${Math.round(mapScale * 100)}%`;
+    }
+
+    function zoomAtPoint(newScale, clientX, clientY) {
+      const box = document.getElementById('nc-map-box');
+      if (!box) return;
+      const clamped = Math.max(1, Math.min(4.5, newScale));
+      const rect = box.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      const worldX = (px - mapPanX) / mapScale;
+      const worldY = (py - mapPanY) / mapScale;
+      mapScale = clamped;
+      mapPanX = px - worldX * mapScale;
+      mapPanY = py - worldY * mapScale;
+      applyMapTransform();
+    }
+
+    function zoomMapBy(delta) {
+      const box = document.getElementById('nc-map-box');
+      if (!box) return;
+      const rect = box.getBoundingClientRect();
+      zoomAtPoint(mapScale + delta, rect.left + rect.width / 2, rect.top + rect.height / 2);
+    }
+
+    function resetMapView() {
+      mapScale = 1;
+      mapPanX = 0;
+      mapPanY = 0;
+      applyMapTransform();
+    }
+
+    function toggleRouteMode() {
+      routeMode = !routeMode;
+      const btn = document.getElementById('route-mode-btn');
+      if (!btn) return;
+      btn.classList.toggle('active', routeMode);
+      btn.textContent = routeMode ? '[ МАРШРУТ: ВКЛ ]' : '[ МАРШРУТ: ВЫКЛ ]';
+    }
+
+    function saveRouteState() {
+      const packed = routeWaypoints.map(p => `${p.x},${p.y}`).join(';');
+      localStorage.setItem('nc_route_2045', packed);
+      const url = new URL(window.location.href);
+      if (packed) url.searchParams.set('route', packed);
+      else url.searchParams.delete('route');
+      history.replaceState(null, '', url.toString());
+    }
+
+    function loadRouteState() {
+      const params = new URLSearchParams(window.location.search);
+      const raw = params.get('route') || localStorage.getItem('nc_route_2045') || '';
+      if (!raw) return;
+      routeWaypoints = raw.split(';').map(pair => {
+        const [x, y] = pair.split(',').map(Number);
+        return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+      }).filter(Boolean);
+    }
+
+    function undoWaypoint() {
+      routeWaypoints.pop();
+      saveRouteState();
+      renderMap();
+    }
+
+    function clearWaypoints() {
+      routeWaypoints = [];
+      saveRouteState();
+      renderMap();
+    }
+
+    function copyRouteLink() {
+      saveRouteState();
+      navigator.clipboard?.writeText(window.location.href);
+      document.getElementById('map-info-box').innerHTML =
+        `<strong style="color:var(--green);">[ССЫЛКА НА МАРШРУТ СКОПИРОВАНА]</strong> Точек: ${routeWaypoints.length}. Отправь её игрокам в чат.`;
+    }
+
+    function getRouteSvg() {
+      if (routeWaypoints.length < 2) return '';
+      const pts = routeWaypoints.map(p => `${(p.x * 10).toFixed(1)},${(p.y * 8).toFixed(1)}`).join(' ');
+      return `<polyline points="${pts}" fill="none" stroke="#ffb800" stroke-width="4" stroke-dasharray="10,6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+
+    function renderWaypoints(pinsLayer) {
+      routeWaypoints.forEach((p, idx) => {
+        const dot = document.createElement('div');
+        dot.className = 'wp-pin';
+        dot.style.left = p.x + '%';
+        dot.style.top = p.y + '%';
+        dot.textContent = String(idx + 1);
+        pinsLayer.appendChild(dot);
+      });
+    }
+
+    (function bindMapControls() {
+      const box = document.getElementById('nc-map-box');
+      if (!box) return;
+      loadRouteState();
+
+      box.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        zoomAtPoint(mapScale + (e.deltaY < 0 ? 0.25 : -0.25), e.clientX, e.clientY);
+      }, { passive: false });
+
+      box.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.map-pin, .map-pin-icon')) return;
+        isDraggingMap = true;
+        dragMoved = false;
+        dragStartX = e.clientX - mapPanX;
+        dragStartY = e.clientY - mapPanY;
+        box.classList.add('dragging');
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDraggingMap) return;
+        const nextX = e.clientX - dragStartX;
+        const nextY = e.clientY - dragStartY;
+        if (Math.hypot(nextX - mapPanX, nextY - mapPanY) > 4) dragMoved = true;
+        mapPanX = nextX;
+        mapPanY = nextY;
+        applyMapTransform();
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!isDraggingMap) return;
+        isDraggingMap = false;
+        box.classList.remove('dragging');
+        if (!dragMoved) handleMapClick(e);
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'nc_route_2045') {
+          loadRouteState();
+          renderMap();
+        }
+      });
+    })();
+
       const pinsLayer = document.getElementById('map-pins-layer');
       const svgLayer = document.getElementById('map-svg-layer');
       if (!pinsLayer || !svgLayer) return;
@@ -5657,9 +5895,11 @@
           }
         });
       }
+      svgHtml += getRouteSvg();
       svgLayer.innerHTML = svgHtml;
 
       // 2. Отрисовка станций NCART, маркеров заведений и корпораций
+      renderWaypoints(pinsLayer);
       pinsLayer.innerHTML = '';
 
       if (ncartFilter !== 'NONE') {
@@ -5760,11 +6000,23 @@
     }
 
     // Режим Мастера: клик по карте копирует готовый шаблон координат для новых точек
-    function handleMapClick(event) {
+       function handleMapClick(event) {
+      const stage = document.getElementById('nc-map-stage');
+      if (!stage) return;
+      const rect = stage.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) return;
+
+      const x = Number((((event.clientX - rect.left) / rect.width) * 100).toFixed(1));
+      const y = Number((((event.clientY - rect.top) / rect.height) * 100).toFixed(1));
+
+      if (routeMode) {
+        routeWaypoints.push({ x, y });
+        saveRouteState();
+        renderMap();
+        return;
+      }
+
       if (!document.getElementById('gm-coord-mode')?.checked) return;
-      const rect = event.target.getBoundingClientRect();
-      const x = (((event.clientX - rect.left) / rect.width) * 100).toFixed(1);
-      const y = (((event.clientY - rect.top) / rect.height) * 100).toFixed(1);
       const codeLine = `"Точное название из locationsData": { x: ${x}, y: ${y} },`;
       navigator.clipboard?.writeText(codeLine);
       document.getElementById('map-info-box').innerHTML = `
