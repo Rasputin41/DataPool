@@ -5869,10 +5869,13 @@
         if (!dragMoved) handleMapClick(e);
       });
 
-      window.addEventListener('storage', (e) => {
+           window.addEventListener('storage', (e) => {
         if (e.key === 'nc_route_2045') {
           loadRouteState();
           renderMap();
+        }
+      });
+    })();
 
       function renderMap() {
       const pinsLayer = document.getElementById('map-pins-layer');
