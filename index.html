@@ -5702,9 +5702,7 @@
       { line: "D", name: "Heywood Docks Station", x: 65.8, y: 79.2, side: "left" }
     ];
 
-
-    function renderMap() {
-          let mapScale = 1;
+        let mapScale = 1;
     let mapPanX = 0;
     let mapPanY = 0;
     let isDraggingMap = false;
@@ -5781,12 +5779,22 @@
 
     function loadRouteState() {
       const params = new URLSearchParams(window.location.search);
-      const raw = params.get('route') || localStorage.getItem('nc_route_2045') || '';
-      if (!raw) return;
-      routeWaypoints = raw.split(';').map(pair => {
-        const [x, y] = pair.split(',').map(Number);
-        return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
-      }).filter(Boolean);
+      const hasUrlRoute = params.has('route');
+      const raw = hasUrlRoute
+        ? (params.get('route') || '')
+        : (localStorage.getItem('nc_route_2045') || '');
+
+      routeWaypoints = raw
+        ? raw.split(';').map(pair => {
+            const [x, y] = pair.split(',').map(Number);
+            return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+          }).filter(Boolean)
+        : [];
+
+      if (hasUrlRoute && routeWaypoints.length > 0) {
+        const mapBtn = document.querySelector("button[onclick*=\"switchTab('map'\"]");
+        switchTab('map', mapBtn);
+      }
     }
 
     function undoWaypoint() {
@@ -5865,10 +5873,8 @@
         if (e.key === 'nc_route_2045') {
           loadRouteState();
           renderMap();
-        }
-      });
-    })();
 
+      function renderMap() {
       const pinsLayer = document.getElementById('map-pins-layer');
       const svgLayer = document.getElementById('map-svg-layer');
       if (!pinsLayer || !svgLayer) return;
@@ -5899,8 +5905,8 @@
       svgLayer.innerHTML = svgHtml;
 
       // 2. Отрисовка станций NCART, маркеров заведений и корпораций
+       pinsLayer.innerHTML = '';
       renderWaypoints(pinsLayer);
-      pinsLayer.innerHTML = '';
 
       if (ncartFilter !== 'NONE') {
         ncartStations2045.forEach(st => {
