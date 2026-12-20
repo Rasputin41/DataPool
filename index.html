@@ -5777,7 +5777,7 @@
       history.replaceState(null, '', url.toString());
     }
 
-    function loadRouteState() {
+       function loadRouteState() {
       const params = new URLSearchParams(window.location.search);
       const hasUrlRoute = params.has('route');
       const raw = hasUrlRoute
@@ -5791,11 +5791,9 @@
           }).filter(Boolean)
         : [];
 
-      if (hasUrlRoute && routeWaypoints.length > 0) {
-        const mapBtn = document.querySelector("button[onclick*=\"switchTab('map'\"]");
-        switchTab('map', mapBtn);
-      }
+      return hasUrlRoute && routeWaypoints.length > 0;
     }
+
 
     function undoWaypoint() {
       routeWaypoints.pop();
@@ -5833,11 +5831,16 @@
       });
     }
 
-    (function bindMapControls() {
+       (function bindMapControls() {
       const box = document.getElementById('nc-map-box');
       if (!box) return;
-      loadRouteState();
-
+      const shouldOpenMap = loadRouteState();
+      if (shouldOpenMap) {
+        setTimeout(() => {
+          const mapBtn = document.querySelector("button[onclick*=\"switchTab('map'\"]");
+          switchTab('map', mapBtn);
+        }, 0);
+      }
       box.addEventListener('wheel', (e) => {
         e.preventDefault();
         zoomAtPoint(mapScale + (e.deltaY < 0 ? 0.25 : -0.25), e.clientX, e.clientY);
